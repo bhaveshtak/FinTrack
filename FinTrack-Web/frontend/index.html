@@ -1,0 +1,723 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack | Personal Finance Manager</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="logo">◈ FinTrack</div>
+
+        <h3>WORKSPACE</h3>
+
+        <nav>
+            <button class="nav-item active" data-page="dashboard">
+                ▦ Dashboard
+            </button>
+
+            <button class="nav-item" data-page="transactions">
+                ⇄ Transactions
+            </button>
+
+            <button class="nav-item" data-page="budget">
+                ◎ Budget
+            </button>
+
+            <button class="nav-item" data-page="reports">
+                ▥ Reports
+            </button>
+        </nav>
+
+       <div class="sidebar-footer">
+    <strong id="profile-avatar">FT</strong>
+    <p id="sidebar-profile-name">Personal Account</p>
+    <small id="sidebar-profile-email">Finance Manager</small>
+
+    <button class="btn-secondary" id="open-profile">
+        ⚙ Profile Settings
+    </button>
+</div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOP HEADER -->
+        <header class="topbar">
+
+            <div>
+                <p class="section-label">PERSONAL FINANCE</p>
+                <h1 id="page-title">Dashboard</h1>
+            </div>
+            <button class="btn-secondary" id="theme-toggle">
+    🌙 Dark Mode
+</button>
+
+           <div class="header-actions">
+    <button class="btn-secondary" id="export-csv">
+        ↓ Export CSV
+    </button>
+
+    <button class="primary-btn" id="open-add">
+        + Add Transaction
+    </button>
+</div>
+
+        </header>
+
+
+        <!-- DASHBOARD PAGE -->
+        <section id="dashboard-page" class="page">
+
+            <div class="welcome-card">
+
+                <div>
+                    <h2>Welcome to FinTrack 👋</h2>
+                    <p>Here's your financial overview.</p>
+                </div>
+
+                <span>● Your data is saved locally</span>
+
+            </div>
+
+
+            <!-- STATISTICS -->
+            <div class="stats-grid">
+
+                <article class="stat-card income">
+                    <p>Total Income</p>
+                    <h2 id="total-income">₹0.00</h2>
+                    <small>All recorded income</small>
+                </article>
+
+                <article class="stat-card expense">
+                    <p>Total Expenses</p>
+                    <h2 id="total-expense">₹0.00</h2>
+                    <small>All recorded expenses</small>
+                </article>
+
+                <article class="stat-card balance">
+                    <p>Current Balance</p>
+                    <h2 id="balance">₹0.00</h2>
+                    <small>Income minus expenses</small>
+                </article>
+
+                <article class="stat-card">
+                    <p>Savings Rate</p>
+                    <h2 id="savings-rate">0%</h2>
+                    <small>Based on total income</small>
+                </article>
+
+            </div>
+<!-- DASHBOARD CHARTS -->
+<div class="dashboard-charts">
+
+    <!-- INCOME VS EXPENSE -->
+    <div class="content-card dashboard-chart-card">
+        <div class="card-header">
+            <div>
+                <h2>Income vs Expenses</h2>
+                <p>Monthly financial comparison</p>
+            </div>
+        </div>
+
+        <div id="monthly-chart" class="monthly-chart">
+            Loading chart...
+        </div>
+    </div>
+
+    <!-- CATEGORY EXPENSES -->
+    <div class="content-card dashboard-chart-card">
+        <div class="card-header">
+            <div>
+                <h2>Expense Categories</h2>
+                <p>Where your money goes</p>
+            </div>
+        </div>
+
+        <div id="dashboard-category-chart" class="dashboard-category-chart">
+            Loading chart...
+        </div>
+    </div>
+
+</div>
+
+<!-- MONTHLY FINANCIAL INSIGHTS -->
+<div class="content-card monthly-insights">
+
+    <div class="card-header">
+        <div>
+            <h2>Monthly Financial Insights</h2>
+            <p>Your financial performance this month</p>
+        </div>
+        <span id="insight-status" class="insight-status">
+            Loading...
+        </span>
+    </div>
+
+    <div class="insights-grid">
+
+        <div class="insight-item">
+            <p>Monthly Income</p>
+            <h2 id="insight-income">₹0.00</h2>
+        </div>
+
+        <div class="insight-item">
+            <p>Monthly Expenses</p>
+            <h2 id="insight-expense">₹0.00</h2>
+        </div>
+
+        <div class="insight-item">
+            <p>Monthly Savings</p>
+            <h2 id="insight-savings">₹0.00</h2>
+        </div>
+
+        <div class="insight-item">
+            <p>Spending Rate</p>
+            <h2 id="insight-spending-rate">0%</h2>
+        </div>
+
+    </div>
+
+    <p id="insight-message" class="insight-message">
+        Your monthly financial insights will appear here.
+    </p>
+
+</div>
+
+<!-- MONTHLY SAVINGS GOAL -->
+<div class="content-card savings-goal-card">
+
+    <div class="card-header">
+        <div>
+            <h2>Monthly Savings Goal 🎯</h2>
+            <p>Set a target and track your savings progress</p>
+        </div>
+    </div>
+
+    <div class="savings-goal-input">
+        <div class="form-group">
+            <label for="savings-goal-input">Monthly Savings Target (₹)</label>
+            <input
+                type="number"
+                id="savings-goal-input"
+                min="1"
+                step="0.01"
+                placeholder="Enter your savings target"
+            >
+        </div>
+
+        <button class="primary-btn" id="save-savings-goal">
+            Save Goal
+        </button>
+    </div>
+
+    <div class="savings-goal-details">
+        <div>
+            <p>Current Savings</p>
+            <h2 id="current-savings">₹0.00</h2>
+        </div>
+
+        <div>
+            <p>Target Amount</p>
+            <h2 id="target-savings">₹0.00</h2>
+        </div>
+
+        <div>
+            <p>Remaining</p>
+            <h2 id="remaining-savings">₹0.00</h2>
+        </div>
+    </div>
+
+    <div class="savings-progress-section">
+        <div class="savings-progress-header">
+            <strong>Goal Progress</strong>
+            <strong id="savings-goal-percentage">0%</strong>
+        </div>
+
+        <div class="savings-progress-track">
+            <div id="savings-progress-fill"></div>
+        </div>
+
+        <p id="savings-goal-message">
+            Set your monthly savings goal to get started.
+        </p>
+    </div>
+
+</div>
+
+
+            <!-- RECENT TRANSACTIONS -->
+            <div class="content-card">
+
+                <div class="card-header">
+
+                    <div>
+                        <h2>Recent Transactions</h2>
+                        <p>Your latest financial activity</p>
+                    </div>
+
+                    <button class="btn-secondary" data-goto="transactions">
+                        View All →
+                    </button>
+
+                </div>
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Transaction</th>
+                                <th>Category</th>
+                                <th>Date</th>
+                                <th>Amount</th>
+                                <th>Type</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="recent-list"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+
+
+        <!-- TRANSACTIONS PAGE -->
+       
+<!-- TRANSACTIONS PAGE -->
+<section id="transactions-page" class="page hidden">
+
+    <div class="content-card">
+
+        <div class="card-header">
+            <div>
+                <h2>All Transactions</h2>
+                <p>Manage your income and expenses</p>
+            </div>
+
+            <input
+                id="search"
+                class="search-box"
+                type="text"
+                placeholder="Search transactions..."
+            >
+        </div>
+
+        <!-- TRANSACTION FILTERS -->
+        <div class="transaction-filters">
+
+            <select id="filter-type">
+                <option value="all">All Transactions</option>
+                <option value="1">Income Only</option>
+                <option value="2">Expense Only</option>
+            </select>
+
+            <select id="filter-category">
+                <option value="all">All Categories</option>
+            </select>
+
+            <button class="btn-secondary" id="reset-filters">
+                Reset Filters
+            </button>
+
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Transaction</th>
+                        <th>Category</th>
+                        <th>Date</th>
+                        <th>Amount</th>
+                        <th>Type</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="transaction-list"></tbody>
+            </table>
+        </div>
+
+    </div>
+
+</section>
+
+
+        <!-- BUDGET PAGE -->
+        <section id="budget-page" class="page hidden">
+
+            <div class="content-card budget-card">
+
+                <h2>Monthly Budget</h2>
+                <p>Set your monthly expense limit.</p>
+
+                <div class="form-group">
+
+                    <label for="budget-input">
+                        Budget Amount (₹)
+                    </label>
+
+                    <input
+                        id="budget-input"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="Enter your budget"
+                    >
+
+                </div>
+
+                <button class="primary-btn" id="save-budget">
+                    Save Budget
+                </button>
+
+
+                <div class="budget-summary">
+
+                    <div>
+                        <p>Monthly Budget</p>
+                        <h2 id="budget-total">₹0.00</h2>
+                    </div>
+
+                    <div>
+                        <p>Total Expenses</p>
+                        <h2 id="budget-spent">₹0.00</h2>
+                    </div>
+                    <!-- BUDGET PROGRESS -->
+<div class="budget-progress-section">
+
+    <div class="budget-progress-header">
+        <h3>Monthly Budget Usage</h3>
+        <strong id="budget-percentage">0%</strong>
+    </div>
+
+    <div class="budget-progress-track">
+        <div id="budget-progress-fill"
+             class="budget-progress-fill">
+        </div>
+    </div>
+
+    <p id="budget-status">
+        Start tracking your monthly expenses.
+    </p>
+
+</div>
+
+                    <div>
+                        <p>Remaining</p>
+                        <h2 id="budget-remaining">₹0.00</h2>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- REPORTS PAGE -->
+        <section id="reports-page" class="page hidden">
+
+            <div class="content-card">
+
+                <h2>Financial Reports</h2>
+                <p>Analyze your monthly financial performance.</p>
+
+                <div class="report-filters">
+
+                    <div>
+                        <label for="report-month">Select Month</label>
+
+                        <select id="report-month">
+                            <option value="1">January</option>
+                            <option value="2">February</option>
+                            <option value="3">March</option>
+                            <option value="4">April</option>
+                            <option value="5">May</option>
+                            <option value="6">June</option>
+                            <option value="7">July</option>
+                            <option value="8">August</option>
+                            <option value="9">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                        </select>
+                    </div>
+
+
+                    <div>
+                        <label for="report-year">Select Year</label>
+
+                        <input
+                            type="number"
+                            id="report-year"
+                            min="2000"
+                            max="2100"
+                            placeholder="Enter year"
+                        >
+                    </div>
+
+
+                    <button class="primary-btn" id="generate-report">
+                        Generate Report
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- REPORT STATISTICS -->
+            <div class="report-stats">
+
+                <article class="stat-card income">
+                    <p>Total Income</p>
+                    <h2 id="report-income">₹0.00</h2>
+                </article>
+
+                <article class="stat-card expense">
+                    <p>Total Expenses</p>
+                    <h2 id="report-expense">₹0.00</h2>
+                </article>
+
+                <article class="stat-card balance">
+                    <p>Net Balance</p>
+                    <h2 id="report-balance">₹0.00</h2>
+                </article>
+
+                <article class="stat-card">
+                    <p>Transactions</p>
+                    <h2 id="report-count">0</h2>
+                </article>
+
+            </div>
+
+
+            <!-- CATEGORY CHART -->
+            <div class="content-card">
+
+                <h2>Category-wise Expenses</h2>
+
+                <p>See where your money is being spent.</p>
+
+                <div
+                    id="category-chart"
+                    class="category-chart"
+                >
+                    <div class="empty-state">
+                        Generate a report to view category expenses.
+                    </div>
+                </div>
+
+            </div>
+
+
+            <!-- CATEGORY TABLE -->
+            <div class="content-card">
+
+                <h2>Expense Breakdown</h2>
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="category-list"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- ADD / EDIT TRANSACTION MODAL -->
+<div class="modal hidden" id="transaction-modal">
+
+    <form class="modal-content" id="transaction-form">
+
+        <div class="modal-header">
+
+            <div>
+                <p class="section-label">FINANCIAL RECORD</p>
+                <h2 id="modal-title">Add Transaction</h2>
+            </div>
+
+            <button
+                type="button"
+                class="close-modal"
+                id="close-modal"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <input type="hidden" id="edit-id">
+
+
+        <div class="form-group">
+
+            <label for="type">Transaction Type</label>
+
+            <select id="type" required>
+                <option value="Income">Income</option>
+                <option value="Expense">Expense</option>
+            </select>
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label for="amount">Amount (₹)</label>
+
+            <input
+                type="number"
+                id="amount"
+                min="0.01"
+                max="100000000"
+                step="0.01"
+                required
+            >
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label for="category">Category</label>
+
+            <input
+                type="text"
+                id="category"
+                maxlength="59"
+                placeholder="e.g. Food, Salary, Travel"
+                required
+            >
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label for="description">Description</label>
+
+            <input
+                type="text"
+                id="description"
+                maxlength="59"
+                placeholder="Enter description"
+            >
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label for="date">Date</label>
+
+            <input
+                type="date"
+                id="date"
+                required
+            >
+
+        </div>
+
+
+        <button class="primary-btn" type="submit">
+            Save Transaction
+        </button>
+
+    </form>
+
+</div>
+<!-- PROFILE SETTINGS MODAL -->
+<div class="modal hidden" id="profile-modal">
+
+    <form class="modal-content" id="profile-form">
+
+        <div class="modal-header">
+            <div>
+                <p class="section-label">ACCOUNT SETTINGS</p>
+                <h2>Profile Settings</h2>
+            </div>
+
+            <button type="button" class="close-modal" id="close-profile">
+                ×
+            </button>
+        </div>
+
+        <div class="form-group">
+            <label for="profile-name">Full Name</label>
+            <input
+                type="text"
+                id="profile-name"
+                maxlength="50"
+                placeholder="Enter your name"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="profile-email">Email Address</label>
+            <input
+                type="email"
+                id="profile-email"
+                maxlength="100"
+                placeholder="Enter your email"
+                required
+            >
+        </div>
+
+        <button class="primary-btn" type="submit">
+            Save Profile
+        </button>
+
+    </form>
+
+</div>
+
+<!-- NOTIFICATION -->
+<div id="toast" class="toast"></div>
+
+
+<!-- JAVASCRIPT -->
+<script src="/script.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,12 @@
+
+.env
+*.dat
+*.exe
+*.o
+*.obj
+*.dll
+*.log
+*.csv
+.DS_Store
+build/
+dist/
