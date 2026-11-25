@@ -14,23 +14,566 @@ const money = value => "₹" + Number(value || 0).toLocaleString("en-IN", {
 
 /* API REQUEST */
 
-async function api(url, options = {}) {
-    const response = await fetch(API + url, {
-        ...options,
-        headers: {
-            "Content-Type": "application/json",
-            ...(options.headers || {})
-        }
-    });
 
-    const result = await response.json();
+/* API REQUEST */
 
-    if (!response.ok || result.success === false) {
-        throw new Error(result.message || "Something went wrong");
+
+
+/* SUPABASE DATABASE API */
+
+function getCurrentMonth() {
+    const now = new Date();
+
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+}
+
+async function getLoggedInUser() {
+    const { data, error } =
+        await window.supabaseClient.auth.getSession();
+
+    if (error) throw error;
+
+    if (!data.session) {
+        throw new Error("Please login first.");
     }
 
-    return result;
+    return data.session.user;
 }
+
+function normalizeTransaction(row) {
+    return {
+        id: row.id,
+        description: row.description,
+        title: row.description,
+        type: row.type.toLowerCase() === "income"
+            ? "Income"
+            : "Expense",
+        category: row.category,
+        amount: Number(row.amount),
+        date: row.transaction_date,
+        notes: ""
+    };
+}
+
+async function api(url, options = {}) {
+    const user = await getLoggedInUser();
+    const method = (options.method || "GET").toUpperCase();
+
+    const body = options.body
+        ? JSON.parse(options.body)
+        : {};
+
+    // GET TRANSACTIONS
+    if (url === "/transactions" && method === "GET") {
+        const { data, error } = await window.supabaseClient
+            .from("transactions")
+            .select("*")
+            .eq("user_id", user.id)
+            .order("transaction_date", { ascending: false });
+
+        if (error) throw error;
+
+        return {
+            success: true,
+            transactions: (data || []).map(normalizeTransaction)
+        };
+    }
+
+    // GET DASHBOARD
+    if (url === "/dashboard" && method === "GET") {
+        const { data: rows, error } = await window.supabaseClient
+            .from("transactions")
+            .select("type, amount")
+            .eq("user_id", user.id);
+
+        if (error) throw error;
+
+        const { data: budgetRow, error: budgetError } =
+            await window.supabaseClient
+                .from("budgets")
+                .select("amount")
+                .eq("user_id", user.id)
+                .eq("month_start", getCurrentMonth())
+                .maybeSingle();
+
+        if (budgetError) throw budgetError;
+
+        let totalIncome = 0;
+        let totalExpense = 0;
+
+        (rows || []).forEach(row => {
+            if (row.type.toLowerCase() === "income") {
+                totalIncome += Number(row.amount);
+            } else {
+                totalExpense += Number(row.amount);
+            }
+        });
+
+        const balance = totalIncome - totalExpense;
+
+        return {
+            success: true,
+            totalIncome,
+            totalExpense,
+            balance,
+            savingsRate: totalIncome > 0
+                ? (balance / totalIncome) * 100
+                : 0,
+            monthlyBudget: Number(budgetRow?.amount || 0)
+        };
+    }
+
+    // ADD TRANSACTION
+    if (url === "/transactions" && method === "POST") {
+        const transaction = {
+            user_id: user.id,
+            description: body.description || body.title,
+            type: String(body.type).toLowerCase() === "income"
+                ? "Income"
+                : "Expense",
+            category: body.category,
+            amount: Number(body.amount),
+            transaction_date: body.date
+        };
+
+        if (
+            !transaction.description ||
+            !["Income", "Expense"].includes(transaction.type) ||
+            !transaction.category ||
+            !Number.isFinite(transaction.amount) ||
+            transaction.amount <= 0 ||
+            !transaction.transaction_date
+        ) {
+            throw new Error("Invalid transaction details.");
+        }
+
+        const { data, error } = await window.supabaseClient
+            .from("transactions")
+            .insert(transaction)
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        return {
+            success: true,
+            transaction: normalizeTransaction(data)
+        };
+    }
+
+    // UPDATE / DELETE TRANSACTION
+    const transactionMatch = url.match(/^\/transactions\/([^/]+)$/);
+
+    if (transactionMatch && method === "PUT") {
+        const id = decodeURIComponent(transactionMatch[1]);
+
+        const updates = {
+            description: body.description || body.title,
+            type: String(body.type).toLowerCase() === "income"
+                ? "Income"
+                : "Expense",
+            category: body.category,
+            amount: Number(body.amount),
+            transaction_date: body.date
+        };
+
+        if (
+            !updates.description ||
+            !updates.category ||
+            !Number.isFinite(updates.amount) ||
+            updates.amount <= 0 ||
+            !updates.transaction_date
+        ) {
+            throw new Error("Invalid transaction details.");
+        }
+
+        const { data, error } = await window.supabaseClient
+            .from("transactions")
+            .update(updates)
+            .eq("id", id)
+            .eq("user_id", user.id)
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        return {
+            success: true,
+            transaction: normalizeTransaction(data)
+        };
+    }
+
+    if (transactionMatch && method === "DELETE") {
+        const id = decodeURIComponent(transactionMatch[1]);
+
+        const { error } = await window.supabaseClient
+            .from("transactions")
+            .delete()
+            .eq("id", id)
+            .eq("user_id", user.id);
+
+        if (error) throw error;
+
+        return { success: true };
+    }
+
+    // SAVE MONTHLY BUDGET
+    if (url === "/budget" && method === "POST") {
+        const amount = Number(body.budget);
+
+        if (!Number.isFinite(amount) || amount < 0) {
+            throw new Error("Invalid budget amount.");
+        }
+
+        const { error } = await window.supabaseClient
+            .from("budgets")
+            .upsert({
+                user_id: user.id,
+                month_start: getCurrentMonth(),
+                amount
+            }, {
+                onConflict: "user_id,month_start"
+            });
+
+        if (error) throw error;
+
+        return { success: true };
+    }
+
+    // MONTHLY REPORT
+    if (url === "/reports/monthly" && method === "POST") {
+        const year = Number(body.year);
+        const month = Number(body.month);
+
+        if (!Number.isInteger(year) || !Number.isInteger(month) ||
+            month < 1 || month > 12) {
+            throw new Error("Invalid month or year.");
+        }
+
+        const monthKey =
+            `${year}-${String(month).padStart(2, "0")}`;
+
+        const endDate =
+            `${month === 12 ? year + 1 : year}-${String(month === 12 ? 1 : month + 1).padStart(2, "0")}-01`;
+
+        const { data, error } = await window.supabaseClient
+            .from("transactions")
+            .select("type, amount")
+            .eq("user_id", user.id)
+            .gte("transaction_date", `${monthKey}-01`)
+            .lt("transaction_date", endDate);
+
+        if (error) throw error;
+
+        const rows = data || [];
+
+        const totalIncome = rows
+            .filter(t => t.type.toLowerCase() === "income")
+            .reduce((sum, t) => sum + Number(t.amount), 0);
+
+        const totalExpense = rows
+            .filter(t => t.type.toLowerCase() === "expense")
+            .reduce((sum, t) => sum + Number(t.amount), 0);
+
+        return {
+            success: true,
+            totalIncome,
+            totalExpense,
+            balance: totalIncome - totalExpense,
+            transactionCount: rows.length
+        };
+    }
+
+    // CATEGORY REPORT
+    if (url === "/reports/categories" && method === "POST") {
+        const year = Number(body.year);
+        const month = Number(body.month);
+
+        if (!Number.isInteger(year) || !Number.isInteger(month) ||
+            month < 1 || month > 12) {
+            throw new Error("Invalid month or year.");
+        }
+
+        const monthKey =
+            `${year}-${String(month).padStart(2, "0")}`;
+
+        const endDate =
+            `${month === 12 ? year + 1 : year}-${String(month === 12 ? 1 : month + 1).padStart(2, "0")}-01`;
+
+        const { data, error } = await window.supabaseClient
+            .from("transactions")
+            .select("category, amount")
+            .eq("user_id", user.id)
+            .eq("type", "Expense")
+            .gte("transaction_date", `${monthKey}-01`)
+            .lt("transaction_date", endDate);
+
+        if (error) throw error;
+
+        const totals = {};
+
+        (data || []).forEach(row => {
+            totals[row.category] =
+                (totals[row.category] || 0) + Number(row.amount);
+        });
+
+        return {
+            success: true,
+            categories: Object.entries(totals).map(
+                ([category, amount]) => ({ category, amount })
+            )
+        };
+    }
+
+    throw new Error(`Unsupported API request: ${method} ${url}`);
+}
+
+    // GET TRANSACTIONS
+    if (url === "/transactions" && method === "GET") {
+        const { data, error } = await window.supabaseClient
+            .from("transactions")
+            .select("*")
+            .eq("user_id", user.id)
+            .order("date", { ascending: false });
+
+        if (error) throw error;
+
+        return {
+            success: true,
+            transactions: (data || []).map(normalizeTransaction)
+        };
+    }
+
+    // GET DASHBOARD
+    if (url === "/dashboard" && method === "GET") {
+        const { data: rows, error } = await window.supabaseClient
+            .from("transactions")
+            .select("*")
+            .eq("user_id", user.id);
+
+        if (error) throw error;
+
+        const { data: budgetRow, error: budgetError } =
+            await window.supabaseClient
+                .from("budgets")
+                .select("amount")
+                .eq("user_id", user.id)
+                .eq("month", getCurrentMonth())
+                .maybeSingle();
+
+        if (budgetError) throw budgetError;
+
+        let totalIncome = 0;
+        let totalExpense = 0;
+
+        (rows || []).forEach(row => {
+            if (row.type === "income") {
+                totalIncome += Number(row.amount);
+            } else {
+                totalExpense += Number(row.amount);
+            }
+        });
+
+        const balance = totalIncome - totalExpense;
+
+        return {
+            success: true,
+            totalIncome,
+            totalExpense,
+            balance,
+            savingsRate: totalIncome > 0
+                ? (balance / totalIncome) * 100
+                : 0,
+            monthlyBudget: Number(budgetRow?.amount || 0)
+        };
+    }
+
+    // ADD TRANSACTION
+    if (url === "/transactions" && method === "POST") {
+        const transaction = {
+            user_id: user.id,
+            title: body.description || body.title,
+            type: String(body.type).toLowerCase(),
+            category: body.category,
+            amount: Number(body.amount),
+            date: body.date,
+            notes: body.notes || ""
+        };
+
+        if (
+            !transaction.title ||
+            !["income", "expense"].includes(transaction.type) ||
+            !transaction.category ||
+            !Number.isFinite(transaction.amount) ||
+            transaction.amount <= 0 ||
+            !transaction.date
+        ) {
+            throw new Error("Invalid transaction details.");
+        }
+
+        const { data, error } = await window.supabaseClient
+            .from("transactions")
+            .insert(transaction)
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        return {
+            success: true,
+            transaction: normalizeTransaction(data)
+        };
+    }
+
+    // UPDATE TRANSACTION
+    const transactionMatch = url.match(/^\/transactions\/([^/]+)$/);
+
+    if (transactionMatch && method === "PUT") {
+        const id = decodeURIComponent(transactionMatch[1]);
+
+        const updates = {
+            title: body.description || body.title,
+            type: String(body.type).toLowerCase(),
+            category: body.category,
+            amount: Number(body.amount),
+            date: body.date
+        };
+
+        if (
+            !updates.title ||
+            !["income", "expense"].includes(updates.type) ||
+            !updates.category ||
+            !Number.isFinite(updates.amount) ||
+            updates.amount <= 0 ||
+            !updates.date
+        ) {
+            throw new Error("Invalid transaction details.");
+        }
+
+        const { data, error } = await window.supabaseClient
+            .from("transactions")
+            .update(updates)
+            .eq("id", id)
+            .eq("user_id", user.id)
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        return {
+            success: true,
+            transaction: normalizeTransaction(data)
+        };
+    }
+
+    // DELETE TRANSACTION
+    if (transactionMatch && method === "DELETE") {
+        const id = decodeURIComponent(transactionMatch[1]);
+
+        const { error } = await window.supabaseClient
+            .from("transactions")
+            .delete()
+            .eq("id", id)
+            .eq("user_id", user.id);
+
+        if (error) throw error;
+
+        return { success: true };
+    }
+
+    // SAVE MONTHLY BUDGET
+    if (url === "/budget" && method === "POST") {
+        const { error } = await window.supabaseClient
+            .from("budgets")
+            .upsert({
+                user_id: user.id,
+                month: getCurrentMonth(),
+                amount: Number(body.budget)
+            }, {
+                onConflict: "user_id,month"
+            });
+
+        if (error) throw error;
+
+        return { success: true };
+    }
+
+    // MONTHLY REPORT
+    if (url === "/reports/monthly" && method === "POST") {
+        const monthKey =
+            `${body.year}-${String(body.month).padStart(2, "0")}`;
+
+        const { data, error } = await window.supabaseClient
+            .from("transactions")
+            .select("*")
+            .eq("user_id", user.id)
+            .gte("date", `${monthKey}-01`)
+            .lt(
+                "date",
+                new Date(body.year, body.month, 1)
+                    .toISOString()
+                    .slice(0, 10)
+            );
+
+        if (error) throw error;
+
+        const rows = data || [];
+
+        const totalIncome = rows
+            .filter(t => t.type === "income")
+            .reduce((sum, t) => sum + Number(t.amount), 0);
+
+        const totalExpense = rows
+            .filter(t => t.type === "expense")
+            .reduce((sum, t) => sum + Number(t.amount), 0);
+
+        return {
+            success: true,
+            totalIncome,
+            totalExpense,
+            balance: totalIncome - totalExpense,
+            transactionCount: rows.length
+        };
+    }
+
+    // CATEGORY REPORT
+    if (url === "/reports/categories" && method === "POST") {
+        const monthKey =
+            `${body.year}-${String(body.month).padStart(2, "0")}`;
+
+        const endDate = new Date(body.year, body.month, 1)
+            .toISOString()
+            .slice(0, 10);
+
+        const { data, error } = await window.supabaseClient
+            .from("transactions")
+            .select("category, amount")
+            .eq("user_id", user.id)
+            .eq("type", "expense")
+            .gte("date", `${monthKey}-01`)
+            .lt("date", endDate);
+
+        if (error) throw error;
+
+        const totals = {};
+
+        (data || []).forEach(row => {
+            totals[row.category] =
+                (totals[row.category] || 0) + Number(row.amount);
+        });
+
+        return {
+            success: true,
+            categories: Object.entries(totals).map(
+                ([category, amount]) => ({ category, amount })
+            )
+        };
+    }
+
+    throw new Error(`Unsupported API request: ${method} ${url}`);
+}
+
+
 
 /* NOTIFICATION */
 
@@ -92,6 +635,7 @@ async function refreshData() {
 
     // Monthly Financial Insights
     renderMonthlyInsights();
+    renderSavingsGoal();
 }
 
 
@@ -780,7 +1324,7 @@ $("transaction-list").addEventListener("click", async event => {
     if (editButton) {
 
         const transaction = transactions.find(
-            t => t.id === Number(editButton.dataset.edit)
+           t => String(t.id) === String(editButton.dataset.edit)
         );
 
         if (transaction) openModal(transaction);
@@ -843,40 +1387,53 @@ $("save-budget").addEventListener("click", async () => {
 
 /* CSV EXPORT */
 
-$("export-csv").addEventListener("click", async function () {
 
+/* CSV EXPORT FROM SUPABASE DATA */
+
+$("export-csv").addEventListener("click", () => {
     try {
+        const headers = [
+            "Description",
+            "Type",
+            "Category",
+            "Amount",
+            "Date"
+        ];
 
-        const response = await fetch("/api/export.csv");
+        const rows = transactions.map(t => [
+            t.description,
+            t.type,
+            t.category,
+            t.amount,
+            t.date
+        ]);
 
-        if (!response.ok) {
-            throw new Error("CSV export failed");
-        }
+        const csv = [headers, ...rows]
+            .map(row => row.map(value =>
+                `"${String(value ?? "").replace(/"/g, '""')}"`
+            ).join(","))
+            .join("\n");
 
-        const blob = await response.blob();
+        const blob = new Blob(
+            ["\uFEFF" + csv],
+            { type: "text/csv;charset=utf-8;" }
+        );
+
         const url = URL.createObjectURL(blob);
-
         const link = document.createElement("a");
 
         link.href = url;
         link.download = "FinTrack_Transactions.csv";
-
-        document.body.appendChild(link);
         link.click();
-        link.remove();
 
         URL.revokeObjectURL(url);
 
         notify("CSV exported successfully!");
-
     } catch (error) {
-
-        console.error(error);
-        notify("Unable to export CSV. Please try again.");
-
+        notify("CSV export failed: " + error.message);
     }
-
 });
+
 
 /* INITIALIZE */
 
@@ -899,7 +1456,7 @@ async function initialize() {
 
 }
 
-initialize();
+//initialize();
 /* ===== DARK / LIGHT MODE ===== */
 
 function applyTheme(theme) {
@@ -1026,3 +1583,296 @@ $("save-savings-goal").addEventListener("click", () => {
 
     notify("Savings goal saved successfully! 🎯");
 });
+// ===================================
+// FINTRACK - SUPABASE AUTHENTICATION
+// ===================================
+
+
+/* ===================================
+   FINTRACK - SUPABASE AUTHENTICATION
+=================================== */
+
+let isSignupMode = false;
+let currentSession = null;
+let activeUserId = null;
+let dashboardLoadPromise = null;
+
+const authScreen = $("auth-screen");
+const authForm = $("auth-form");
+const authName = $("auth-name");
+const authEmail = $("auth-email");
+const authPassword = $("auth-password");
+const authSubmit = $("auth-submit");
+const authToggle = $("auth-toggle");
+const authMessage = $("auth-message");
+const authSubtitle = $("auth-subtitle");
+const nameField = $("name-field");
+const switchText = $("auth-switch-text");
+
+const appContainer = document.querySelector(".app");
+
+function showAuthMessage(message, success = false) {
+    authMessage.textContent = message;
+    authMessage.style.color = success ? "green" : "red";
+}
+
+function updateAuthMode() {
+    isSignupMode = !isSignupMode;
+
+    nameField.classList.toggle("hidden", !isSignupMode);
+    authName.required = isSignupMode;
+
+    authSubmit.textContent = isSignupMode
+        ? "Create Account"
+        : "Login";
+
+    authToggle.textContent = isSignupMode
+        ? "Login"
+        : "Sign Up";
+
+    authSubtitle.textContent = isSignupMode
+        ? "Create your FinTrack account"
+        : "Login to manage your finances";
+
+    switchText.textContent = isSignupMode
+        ? "Already have an account?"
+        : "Don't have an account?";
+
+    showAuthMessage("");
+}
+
+function showLoginScreen() {
+    authScreen.classList.remove("hidden");
+
+    if (appContainer) {
+        appContainer.classList.add("hidden");
+    }
+}
+
+async function showDashboard(session) {
+    if (!session) return;
+
+    currentSession = session;
+
+    authScreen.classList.add("hidden");
+
+    if (appContainer) {
+        appContainer.classList.remove("hidden");
+    }
+
+    const user = session.user;
+
+    const profileName =
+        user.user_metadata?.full_name ||
+        user.email?.split("@")[0] ||
+        "Personal Account";
+
+    localStorage.setItem(
+        "fintrack-profile",
+        JSON.stringify({
+            name: profileName,
+            email: user.email || ""
+        })
+    );
+
+    loadProfile();
+
+    // Load dashboard only once for the current login.
+    if (activeUserId !== user.id) {
+        activeUserId = user.id;
+        dashboardLoadPromise = null;
+    }
+
+    if (!dashboardLoadPromise) {
+        dashboardLoadPromise = initialize().catch(error => {
+            dashboardLoadPromise = null;
+            throw error;
+        });
+    }
+
+    await dashboardLoadPromise;
+}
+
+function addLogoutButton() {
+    if ($("logout-btn")) return;
+
+    const footer = document.querySelector(".sidebar-footer");
+    if (!footer) return;
+
+    const button = document.createElement("button");
+
+    button.id = "logout-btn";
+    button.type = "button";
+    button.textContent = "Logout";
+    button.className = "btn-danger";
+
+    button.style.marginTop = "12px";
+    button.style.width = "100%";
+
+    footer.appendChild(button);
+
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        button.textContent = "Logging out...";
+
+        try {
+            const { error } =
+                await window.supabaseClient.auth.signOut();
+
+            if (error) throw error;
+
+            notify("Logged out successfully!");
+
+        } catch (error) {
+            notify("Logout failed: " + error.message);
+
+            button.disabled = false;
+            button.textContent = "Logout";
+        }
+    });
+}
+
+/* LOGIN / SIGNUP */
+
+authToggle.addEventListener("click", updateAuthMode);
+
+authForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const email = authEmail.value.trim();
+    const password = authPassword.value;
+    const name = authName.value.trim();
+
+    authSubmit.disabled = true;
+    authSubmit.textContent = "Please wait...";
+
+    try {
+        if (isSignupMode) {
+            const { data, error } =
+                await window.supabaseClient.auth.signUp({
+                    email,
+                    password,
+                    options: {
+                        data: {
+                            full_name: name
+                        }
+                    }
+                });
+
+            if (error) throw error;
+
+            if (data.session) {
+                await showDashboard(data.session);
+                notify("Account created successfully!");
+            } else {
+                showAuthMessage(
+                    "Account created! Verify your email, then log in.",
+                    true
+                );
+            }
+
+        } else {
+            const { data, error } =
+                await window.supabaseClient.auth.signInWithPassword({
+                    email,
+                    password
+                });
+
+            if (error) throw error;
+
+            await showDashboard(data.session);
+
+            notify("Login successful!");
+        }
+
+    } catch (error) {
+        showAuthMessage(error.message);
+    } finally {
+        authSubmit.disabled = false;
+
+        authSubmit.textContent = isSignupMode
+            ? "Create Account"
+            : "Login";
+    }
+});
+
+/* RESTORE SESSION */
+
+async function checkAuthSession() {
+    try {
+        const { data, error } =
+            await window.supabaseClient.auth.getSession();
+
+        if (error) throw error;
+
+        if (data.session) {
+            await showDashboard(data.session);
+            addLogoutButton();
+        } else {
+            currentSession = null;
+            activeUserId = null;
+            showLoginScreen();
+        }
+
+    } catch (error) {
+        console.error("Session error:", error);
+        showLoginScreen();
+        showAuthMessage(error.message);
+    }
+}
+
+/* AUTH STATE LISTENER */
+
+window.supabaseClient.auth.onAuthStateChange(
+    (event, session) => {
+
+        currentSession = session;
+
+        if (event === "SIGNED_OUT") {
+            activeUserId = null;
+            dashboardLoadPromise = null;
+
+            transactions = [];
+            dashboard = {};
+
+            showLoginScreen();
+
+            authForm.reset();
+            showAuthMessage(
+                "You have been logged out.",
+                true
+            );
+        }
+
+        if (
+            event === "SIGNED_IN" ||
+            event === "TOKEN_REFRESHED" ||
+            event === "INITIAL_SESSION"
+        ) {
+            if (session) {
+                setTimeout(() => {
+                    showDashboard(session).catch(error => {
+                        console.error(
+                            "Dashboard loading error:",
+                            error
+                        );
+                        notify(
+                            "Dashboard error: " + error.message
+                        );
+                    });
+
+                    addLogoutButton();
+                }, 0);
+            }
+        }
+    }
+);
+
+/* START AUTHENTICATION */
+
+showLoginScreen();
+addLogoutButton();
+checkAuthSession();
+
+
+

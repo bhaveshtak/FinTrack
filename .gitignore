@@ -10,3 +10,5 @@
 .DS_Store
 build/
 dist/
+*.rar
+build_error.txt
