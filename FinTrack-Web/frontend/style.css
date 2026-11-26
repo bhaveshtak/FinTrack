@@ -207,6 +207,11 @@ button.primary-btn:hover {
     border-radius: 15px;
     margin-bottom: 25px;
     box-shadow: var(--shadow);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
 }
 
 .welcome-card h2 {
@@ -321,14 +326,63 @@ tbody tr:hover {
     background: #fafbff;
 }
 
-.income-text {
+.income-text,
+td.income {
     color: var(--green);
     font-weight: 700;
 }
 
-.expense-text {
+.expense-text,
+td.expense {
     color: var(--red);
     font-weight: 700;
+}
+
+.type-pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.type-pill.expense-pill {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.action-btn {
+    padding: 6px 11px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #f8fafc;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    margin-right: 6px;
+    transition: 0.2s;
+}
+
+.action-btn:hover {
+    background: #e2e8f0;
+}
+
+.action-btn.delete-btn {
+    background: #fff0f1;
+    border-color: #fecdd3;
+    color: var(--red);
+}
+
+.action-btn.delete-btn:hover {
+    background: #ffe4e6;
+}
+
+.empty {
+    text-align: center;
+    padding: 28px 15px;
+    color: var(--muted);
 }
 
 /* ===== TRANSACTION FORMS ===== */
@@ -536,6 +590,17 @@ textarea {
     border-radius: 9px;
     box-shadow: var(--shadow);
     z-index: 2000;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+}
+
+.toast.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
 }
 
 /* ===== EMPTY STATES ===== */
@@ -836,7 +901,8 @@ body.dark-mode .main-content {
 body.dark-mode .topbar,
 body.dark-mode .content-card,
 body.dark-mode .stat-card,
-body.dark-mode .dashboard-chart-card {
+body.dark-mode .dashboard-chart-card,
+body.dark-mode .report-filters {
     background: #1f2937;
     color: #e5e7eb;
     border-color: #374151;
@@ -922,6 +988,32 @@ body.dark-mode .btn-secondary {
 body.dark-mode .btn-secondary:hover {
     background: #475569;
 }
+
+body.dark-mode .action-btn {
+    background: #374151;
+    border-color: #4b5563;
+    color: #f9fafb;
+}
+
+body.dark-mode .action-btn:hover {
+    background: #475569;
+}
+
+body.dark-mode .action-btn.delete-btn {
+    background: #4c1d24;
+    border-color: #7f1d1d;
+    color: #fecaca;
+}
+
+body.dark-mode .type-pill {
+    background: #14532d;
+    color: #bbf7d0;
+}
+
+body.dark-mode .type-pill.expense-pill {
+    background: #7f1d1d;
+    color: #fecaca;
+}
 /* ===== PROFILE SETTINGS ===== */
 
 .sidebar-footer {
@@ -959,6 +1051,42 @@ body.dark-mode #profile-avatar {
     color: #ffffff;
 }
 /* ===== MONTHLY BUDGET PROGRESS ===== */
+
+.budget-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.budget-summary > div {
+    padding: 18px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.budget-summary p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.budget-summary h2 {
+    font-size: 20px;
+    margin: 0;
+}
+
+body.dark-mode .budget-summary > div {
+    background: #111827;
+    border-color: #374151;
+}
+
+@media (max-width: 600px) {
+    .budget-summary {
+        grid-template-columns: 1fr;
+    }
+}
 
 .budget-progress-section {
     margin-top: 30px;

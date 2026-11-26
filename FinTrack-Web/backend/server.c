@@ -1,16 +1,29 @@
 
 #define _CRT_SECURE_NO_WARNINGS
+#ifndef _WIN32_WINNT
+#define _WIN32_WINNT 0x0600
+#endif
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <windows.h>
+
+#ifndef IPV6_V6ONLY
+#define IPV6_V6ONLY 27
+#endif
 
 #include "api.h"
 #include "../../fintrack.h"
 
+#ifdef _MSC_VER
 #pragma comment(lib, "Ws2_32.lib")
+#endif
+
+static CRITICAL_SECTION api_lock;
 
 #define PORT 8080
 #define BUFFER_SIZE 65536
@@ -47,11 +60,12 @@ static void send_all(SOCKET client, const char *data, int length) {
     }
 }
 
-static void send_response(
+static void send_response_len(
     SOCKET client,
     int status,
     const char *type,
-    const char *body
+    const char *body,
+    int body_length
 ) {
     const char *status_text =
         status == 200 ? "OK" :
@@ -62,8 +76,6 @@ static void send_response(
         "Error";
 
     char header[1024];
-
-    int body_length = (int)strlen(body);
 
     int header_length = snprintf(
         header,
@@ -84,7 +96,18 @@ static void send_response(
     );
 
     send_all(client, header, header_length);
-    send_all(client, body, body_length);
+    if (body_length > 0) {
+        send_all(client, body, body_length);
+    }
+}
+
+static void send_response(
+    SOCKET client,
+    int status,
+    const char *type,
+    const char *body
+) {
+    send_response_len(client, status, type, body, (int)strlen(body));
 }
 
 /* CSV export */
@@ -188,57 +211,38 @@ static void serve_csv_export(SOCKET client) {
 /* Serve frontend files */
 static void serve_frontend(SOCKET client, const char *url) {
 
-    char path[512];
+    const char *filename = NULL;
 
     if (strcmp(url, "/") == 0) {
-
-        snprintf(
-            path,
-            sizeof(path),
-            "FinTrack-Web/frontend/index.html"
-        );
-
+        filename = "index.html";
     }
     else if (strcmp(url, "/style.css") == 0) {
-
-        snprintf(
-            path,
-            sizeof(path),
-            "FinTrack-Web/frontend/style.css"
-        );
-
+        filename = "style.css";
     }
     else if (strcmp(url, "/script.js") == 0) {
-
-        snprintf(
-            path,
-            sizeof(path),
-            "FinTrack-Web/frontend/script.js"
-        );
-
+        filename = "script.js";
     }
     else if (strcmp(url, "/supabase-config.js") == 0) {
-
-        snprintf(
-            path,
-            sizeof(path),
-            "FinTrack-Web/frontend/supabase-config.js"
-        );
-
+        filename = "supabase-config.js";
     }
     else {
-
         send_response(
             client,
             404,
             "text/plain",
             "Page not found"
         );
-
         return;
     }
 
+    char path[512];
+    snprintf(path, sizeof(path), "FinTrack-Web/frontend/%s", filename);
     FILE *fp = fopen(path, "rb");
+
+    if (!fp) {
+        snprintf(path, sizeof(path), "frontend/%s", filename);
+        fp = fopen(path, "rb");
+    }
 
     if (!fp) {
 
@@ -258,7 +262,7 @@ static void serve_frontend(SOCKET client, const char *url) {
 
     rewind(fp);
 
-    if (file_size < 0 || file_size > BUFFER_SIZE - 1) {
+    if (file_size < 0 || file_size > 1024 * 1024) {
 
         fclose(fp);
 
@@ -299,11 +303,12 @@ static void serve_frontend(SOCKET client, const char *url) {
 
     data[read_size] = '\0';
 
-    send_response(
+    send_response_len(
         client,
         200,
         content_type(path),
-        data
+        data,
+        (int)read_size
     );
 
     free(data);
@@ -312,14 +317,24 @@ static void serve_frontend(SOCKET client, const char *url) {
 /* Handle browser request */
 static void handle_client(SOCKET client) {
 
-    char request[BUFFER_SIZE];
-    char response[BUFFER_SIZE];
+    DWORD timeout_ms = 5000;
+    setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, (const char *)&timeout_ms, sizeof(timeout_ms));
+    setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, (const char *)&timeout_ms, sizeof(timeout_ms));
+
+    char *request = (char *)malloc(BUFFER_SIZE);
+    char *response = (char *)malloc(BUFFER_SIZE);
+
+    if (!request || !response) {
+        free(request);
+        free(response);
+        return;
+    }
 
     int received = 0;
     int content_length = 0;
     int header_end = -1;
 
-    memset(request, 0, sizeof(request));
+    memset(request, 0, BUFFER_SIZE);
 
     while (received < BUFFER_SIZE - 1) {
 
@@ -330,7 +345,11 @@ static void handle_client(SOCKET client) {
             0
         );
 
-        if (n <= 0) return;
+        if (n <= 0) {
+            free(request);
+            free(response);
+            return;
+        }
 
         received += n;
 
@@ -343,6 +362,9 @@ static void handle_client(SOCKET client) {
             header_end = (int)(end - request) + 4;
 
             char *cl = strstr(request, "Content-Length:");
+            if (!cl) {
+                cl = strstr(request, "content-length:");
+            }
 
             if (cl && cl < end) {
                 content_length = atoi(cl + 15);
@@ -358,6 +380,8 @@ static void handle_client(SOCKET client) {
                     "Invalid request size"
                 );
 
+                free(request);
+                free(response);
                 return;
             }
 
@@ -376,6 +400,8 @@ static void handle_client(SOCKET client) {
             "Bad request"
         );
 
+        free(request);
+        free(response);
         return;
     }
 
@@ -400,6 +426,8 @@ static void handle_client(SOCKET client) {
             ""
         );
 
+        free(request);
+        free(response);
         return;
     }
 
@@ -407,8 +435,12 @@ static void handle_client(SOCKET client) {
     if (strcmp(method, "GET") == 0 &&
         strcmp(url, "/api/export.csv") == 0) {
 
+        EnterCriticalSection(&api_lock);
         serve_csv_export(client);
+        LeaveCriticalSection(&api_lock);
 
+        free(request);
+        free(response);
         return;
     }
 
@@ -419,16 +451,18 @@ static void handle_client(SOCKET client) {
 
         int status = 200;
 
-        memset(response, 0, sizeof(response));
+        memset(response, 0, BUFFER_SIZE);
 
+        EnterCriticalSection(&api_lock);
         handle_api_request(
             method,
             url,
             body,
             response,
-            sizeof(response),
+            BUFFER_SIZE,
             &status
         );
+        LeaveCriticalSection(&api_lock);
 
         send_response(
             client,
@@ -443,6 +477,16 @@ static void handle_client(SOCKET client) {
         serve_frontend(client, url);
 
     }
+
+    free(request);
+    free(response);
+}
+
+static DWORD WINAPI client_thread(LPVOID param) {
+    SOCKET client_socket = (SOCKET)(uintptr_t)param;
+    handle_client(client_socket);
+    closesocket(client_socket);
+    return 0;
 }
 
 /* Main server */
@@ -450,10 +494,8 @@ int main(void) {
 
     WSADATA wsa;
 
-    SOCKET server_socket;
+    SOCKET server_socket = INVALID_SOCKET;
     SOCKET client_socket;
-
-    struct sockaddr_in server_address;
 
     if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) {
 
@@ -462,59 +504,57 @@ int main(void) {
         return 1;
     }
 
-    server_socket = socket(
-        AF_INET,
-        SOCK_STREAM,
-        0
-    );
-
-    if (server_socket == INVALID_SOCKET) {
-
-        printf("Could not create server socket.\n");
-
-        WSACleanup();
-
-        return 1;
-    }
-
     int reuse = 1;
+    int bound = 0;
 
-    setsockopt(
-        server_socket,
-        SOL_SOCKET,
-        SO_REUSEADDR,
-        (const char *)&reuse,
-        sizeof(reuse)
-    );
+    /* Try dual-stack IPv6 first so both http://localhost and http://127.0.0.1 work */
+    server_socket = socket(AF_INET6, SOCK_STREAM, 0);
+    if (server_socket != INVALID_SOCKET) {
+        int v6only = 0;
+        setsockopt(server_socket, SOL_SOCKET, SO_REUSEADDR, (const char *)&reuse, sizeof(reuse));
+        setsockopt(server_socket, IPPROTO_IPV6, IPV6_V6ONLY, (const char *)&v6only, sizeof(v6only));
 
-    memset(
-        &server_address,
-        0,
-        sizeof(server_address)
-    );
+        struct sockaddr_in6 addr6;
+        memset(&addr6, 0, sizeof(addr6));
+        addr6.sin6_family = AF_INET6;
+        addr6.sin6_addr = in6addr_any;
+        addr6.sin6_port = htons(PORT);
 
-    server_address.sin_family = AF_INET;
-
-    server_address.sin_addr.s_addr = INADDR_ANY;
-
-    server_address.sin_port = htons(PORT);
-
-    if (bind(
-        server_socket,
-        (struct sockaddr *)&server_address,
-        sizeof(server_address)
-    ) == SOCKET_ERROR) {
-
-        printf("Port %d is unavailable.\n", PORT);
-
-        closesocket(server_socket);
-
-        WSACleanup();
-
-        return 1;
+        if (bind(server_socket, (struct sockaddr *)&addr6, sizeof(addr6)) != SOCKET_ERROR) {
+            bound = 1;
+        } else {
+            closesocket(server_socket);
+            server_socket = INVALID_SOCKET;
+        }
     }
 
-    if (listen(server_socket, 10) == SOCKET_ERROR) {
+    /* Fallback to IPv4 if dual-stack IPv6 bind failed */
+    if (!bound) {
+        server_socket = socket(AF_INET, SOCK_STREAM, 0);
+
+        if (server_socket == INVALID_SOCKET) {
+            printf("Could not create server socket.\n");
+            WSACleanup();
+            return 1;
+        }
+
+        setsockopt(server_socket, SOL_SOCKET, SO_REUSEADDR, (const char *)&reuse, sizeof(reuse));
+
+        struct sockaddr_in server_address;
+        memset(&server_address, 0, sizeof(server_address));
+        server_address.sin_family = AF_INET;
+        server_address.sin_addr.s_addr = INADDR_ANY;
+        server_address.sin_port = htons(PORT);
+
+        if (bind(server_socket, (struct sockaddr *)&server_address, sizeof(server_address)) == SOCKET_ERROR) {
+            printf("Port %d is unavailable.\n", PORT);
+            closesocket(server_socket);
+            WSACleanup();
+            return 1;
+        }
+    }
+
+    if (listen(server_socket, SOMAXCONN) == SOCKET_ERROR) {
 
         printf("Server could not start listening.\n");
 
@@ -525,6 +565,7 @@ int main(void) {
         return 1;
     }
 
+    InitializeCriticalSection(&api_lock);
     loadData();
 
     printf("\n====================================\n");
@@ -555,9 +596,21 @@ int main(void) {
 
         if (client_socket != INVALID_SOCKET) {
 
-            handle_client(client_socket);
+            HANDLE thread = CreateThread(
+                NULL,
+                0,
+                client_thread,
+                (LPVOID)(uintptr_t)client_socket,
+                0,
+                NULL
+            );
 
-            closesocket(client_socket);
+            if (thread != NULL) {
+                CloseHandle(thread);
+            } else {
+                handle_client(client_socket);
+                closesocket(client_socket);
+            }
 
         }
     }

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FinTrack | Personal Finance Manager</title>
-    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
@@ -116,7 +116,7 @@
                     <p>Here's your financial overview.</p>
                 </div>
 
-                <span>● Your data is saved locally</span>
+                <span>● Synced with Supabase Cloud</span>
 
             </div>
 
@@ -432,30 +432,31 @@
                         <p>Total Expenses</p>
                         <h2 id="budget-spent">₹0.00</h2>
                     </div>
-                    <!-- BUDGET PROGRESS -->
-<div class="budget-progress-section">
-
-    <div class="budget-progress-header">
-        <h3>Monthly Budget Usage</h3>
-        <strong id="budget-percentage">0%</strong>
-    </div>
-
-    <div class="budget-progress-track">
-        <div id="budget-progress-fill"
-             class="budget-progress-fill">
-        </div>
-    </div>
-
-    <p id="budget-status">
-        Start tracking your monthly expenses.
-    </p>
-
-</div>
 
                     <div>
                         <p>Remaining</p>
                         <h2 id="budget-remaining">₹0.00</h2>
                     </div>
+
+                </div>
+
+                <!-- BUDGET PROGRESS -->
+                <div class="budget-progress-section">
+
+                    <div class="budget-progress-header">
+                        <h3>Monthly Budget Usage</h3>
+                        <strong id="budget-percentage">0%</strong>
+                    </div>
+
+                    <div class="budget-progress-track">
+                        <div id="budget-progress-fill"
+                             class="budget-progress-fill">
+                        </div>
+                    </div>
+
+                    <p id="budget-status">
+                        Start tracking your monthly expenses.
+                    </p>
 
                 </div>
 
@@ -748,7 +749,7 @@
 <!-- JAVASCRIPT -->
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/supabase-config.js"></script>
-<script src="/script.js"></script>
+<script src="./supabase-config.js"></script>
+<script src="./script.js"></script>
 </body>
 </html>

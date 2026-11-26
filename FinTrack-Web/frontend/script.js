@@ -1,4 +1,5 @@
 
+
 const API = "/api";
 
 let transactions = [];
@@ -12,30 +13,23 @@ const money = value => "₹" + Number(value || 0).toLocaleString("en-IN", {
     maximumFractionDigits: 2
 });
 
-/* API REQUEST */
-
-
-/* API REQUEST */
-
-
-
 /* SUPABASE DATABASE API */
 
 function getCurrentMonth() {
     const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
 
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+function getCurrentMonthCandidates() {
+    const monthKey = getCurrentMonth();
+    return [monthKey, `${monthKey}-01`];
 }
 
 async function getLoggedInUser() {
-    const { data, error } =
-        await window.supabaseClient.auth.getSession();
+    const { data, error } = await window.supabaseClient.auth.getSession();
 
     if (error) throw error;
-
-    if (!data.session) {
-        throw new Error("Please login first.");
-    }
+    if (!data.session) throw new Error("Please login first.");
 
     return data.session.user;
 }
@@ -43,14 +37,12 @@ async function getLoggedInUser() {
 function normalizeTransaction(row) {
     return {
         id: row.id,
-        description: row.description,
-        title: row.description,
-        type: row.type.toLowerCase() === "income"
-            ? "Income"
-            : "Expense",
-        category: row.category,
+        description: row.description || "",
+        title: row.description || "",
+        type: String(row.type || "").toLowerCase() === "income" ? "Income" : "Expense",
+        category: row.category || "General",
         amount: Number(row.amount),
-        date: row.transaction_date,
+        date: row.transaction_date || row.date || "",
         notes: ""
     };
 }
@@ -58,10 +50,7 @@ function normalizeTransaction(row) {
 async function api(url, options = {}) {
     const user = await getLoggedInUser();
     const method = (options.method || "GET").toUpperCase();
-
-    const body = options.body
-        ? JSON.parse(options.body)
-        : {};
+    const body = options.body ? JSON.parse(options.body) : {};
 
     // GET TRANSACTIONS
     if (url === "/transactions" && method === "GET") {
@@ -88,15 +77,20 @@ async function api(url, options = {}) {
 
         if (error) throw error;
 
-        const { data: budgetRow, error: budgetError } =
+        const monthCandidates = getCurrentMonthCandidates();
+
+        const { data: budgetRows, error: budgetError } =
             await window.supabaseClient
                 .from("budgets")
-                .select("amount")
+                .select("amount, month")
                 .eq("user_id", user.id)
-                .eq("month_start", getCurrentMonth())
-                .maybeSingle();
+                .in("month", monthCandidates)
+                .order("created_at", { ascending: false })
+                .limit(1);
 
         if (budgetError) throw budgetError;
+
+        const budgetRow = budgetRows?.[0] || null;
 
         let totalIncome = 0;
         let totalExpense = 0;
@@ -116,9 +110,7 @@ async function api(url, options = {}) {
             totalIncome,
             totalExpense,
             balance,
-            savingsRate: totalIncome > 0
-                ? (balance / totalIncome) * 100
-                : 0,
+            savingsRate: totalIncome > 0 ? (balance / totalIncome) * 100 : 0,
             monthlyBudget: Number(budgetRow?.amount || 0)
         };
     }
@@ -127,18 +119,14 @@ async function api(url, options = {}) {
     if (url === "/transactions" && method === "POST") {
         const transaction = {
             user_id: user.id,
-            description: body.description || body.title,
-            type: String(body.type).toLowerCase() === "income"
-                ? "Income"
-                : "Expense",
-            category: body.category,
+            description: String(body.description ?? body.title ?? "").trim(),
+            type: String(body.type).toLowerCase() === "income" ? "Income" : "Expense",
+            category: String(body.category ?? "").trim(),
             amount: Number(body.amount),
             transaction_date: body.date
         };
 
         if (
-            !transaction.description ||
-            !["Income", "Expense"].includes(transaction.type) ||
             !transaction.category ||
             !Number.isFinite(transaction.amount) ||
             transaction.amount <= 0 ||
@@ -168,17 +156,14 @@ async function api(url, options = {}) {
         const id = decodeURIComponent(transactionMatch[1]);
 
         const updates = {
-            description: body.description || body.title,
-            type: String(body.type).toLowerCase() === "income"
-                ? "Income"
-                : "Expense",
-            category: body.category,
+            description: String(body.description ?? body.title ?? "").trim(),
+            type: String(body.type).toLowerCase() === "income" ? "Income" : "Expense",
+            category: String(body.category ?? "").trim(),
             amount: Number(body.amount),
             transaction_date: body.date
         };
 
         if (
-            !updates.description ||
             !updates.category ||
             !Number.isFinite(updates.amount) ||
             updates.amount <= 0 ||
@@ -225,306 +210,69 @@ async function api(url, options = {}) {
             throw new Error("Invalid budget amount.");
         }
 
-        const { error } = await window.supabaseClient
+        const monthCandidates = getCurrentMonthCandidates();
+
+        const { data: existingRows, error: lookupError } = await window.supabaseClient
             .from("budgets")
-            .upsert({
-                user_id: user.id,
-                month_start: getCurrentMonth(),
-                amount
-            }, {
-                onConflict: "user_id,month_start"
-            });
-
-        if (error) throw error;
-
-        return { success: true };
-    }
-
-    // MONTHLY REPORT
-    if (url === "/reports/monthly" && method === "POST") {
-        const year = Number(body.year);
-        const month = Number(body.month);
-
-        if (!Number.isInteger(year) || !Number.isInteger(month) ||
-            month < 1 || month > 12) {
-            throw new Error("Invalid month or year.");
-        }
-
-        const monthKey =
-            `${year}-${String(month).padStart(2, "0")}`;
-
-        const endDate =
-            `${month === 12 ? year + 1 : year}-${String(month === 12 ? 1 : month + 1).padStart(2, "0")}-01`;
-
-        const { data, error } = await window.supabaseClient
-            .from("transactions")
-            .select("type, amount")
+            .select("id")
             .eq("user_id", user.id)
-            .gte("transaction_date", `${monthKey}-01`)
-            .lt("transaction_date", endDate);
+            .in("month", monthCandidates)
+            .order("created_at", { ascending: false })
+            .limit(1);
 
-        if (error) throw error;
+        if (lookupError) throw lookupError;
 
-        const rows = data || [];
-
-        const totalIncome = rows
-            .filter(t => t.type.toLowerCase() === "income")
-            .reduce((sum, t) => sum + Number(t.amount), 0);
-
-        const totalExpense = rows
-            .filter(t => t.type.toLowerCase() === "expense")
-            .reduce((sum, t) => sum + Number(t.amount), 0);
-
-        return {
-            success: true,
-            totalIncome,
-            totalExpense,
-            balance: totalIncome - totalExpense,
-            transactionCount: rows.length
-        };
-    }
-
-    // CATEGORY REPORT
-    if (url === "/reports/categories" && method === "POST") {
-        const year = Number(body.year);
-        const month = Number(body.month);
-
-        if (!Number.isInteger(year) || !Number.isInteger(month) ||
-            month < 1 || month > 12) {
-            throw new Error("Invalid month or year.");
-        }
-
-        const monthKey =
-            `${year}-${String(month).padStart(2, "0")}`;
-
-        const endDate =
-            `${month === 12 ? year + 1 : year}-${String(month === 12 ? 1 : month + 1).padStart(2, "0")}-01`;
-
-        const { data, error } = await window.supabaseClient
-            .from("transactions")
-            .select("category, amount")
-            .eq("user_id", user.id)
-            .eq("type", "Expense")
-            .gte("transaction_date", `${monthKey}-01`)
-            .lt("transaction_date", endDate);
-
-        if (error) throw error;
-
-        const totals = {};
-
-        (data || []).forEach(row => {
-            totals[row.category] =
-                (totals[row.category] || 0) + Number(row.amount);
-        });
-
-        return {
-            success: true,
-            categories: Object.entries(totals).map(
-                ([category, amount]) => ({ category, amount })
-            )
-        };
-    }
-
-    throw new Error(`Unsupported API request: ${method} ${url}`);
-}
-
-    // GET TRANSACTIONS
-    if (url === "/transactions" && method === "GET") {
-        const { data, error } = await window.supabaseClient
-            .from("transactions")
-            .select("*")
-            .eq("user_id", user.id)
-            .order("date", { ascending: false });
-
-        if (error) throw error;
-
-        return {
-            success: true,
-            transactions: (data || []).map(normalizeTransaction)
-        };
-    }
-
-    // GET DASHBOARD
-    if (url === "/dashboard" && method === "GET") {
-        const { data: rows, error } = await window.supabaseClient
-            .from("transactions")
-            .select("*")
-            .eq("user_id", user.id);
-
-        if (error) throw error;
-
-        const { data: budgetRow, error: budgetError } =
-            await window.supabaseClient
+        if (existingRows && existingRows.length > 0) {
+            const { error } = await window.supabaseClient
                 .from("budgets")
-                .select("amount")
-                .eq("user_id", user.id)
-                .eq("month", getCurrentMonth())
-                .maybeSingle();
+                .update({ amount })
+                .eq("id", existingRows[0].id)
+                .eq("user_id", user.id);
 
-        if (budgetError) throw budgetError;
+            if (error) throw error;
+        } else {
+            const { error } = await window.supabaseClient
+                .from("budgets")
+                .insert({
+                    user_id: user.id,
+                    month: getCurrentMonth(),
+                    amount
+                });
 
-        let totalIncome = 0;
-        let totalExpense = 0;
-
-        (rows || []).forEach(row => {
-            if (row.type === "income") {
-                totalIncome += Number(row.amount);
-            } else {
-                totalExpense += Number(row.amount);
-            }
-        });
-
-        const balance = totalIncome - totalExpense;
-
-        return {
-            success: true,
-            totalIncome,
-            totalExpense,
-            balance,
-            savingsRate: totalIncome > 0
-                ? (balance / totalIncome) * 100
-                : 0,
-            monthlyBudget: Number(budgetRow?.amount || 0)
-        };
-    }
-
-    // ADD TRANSACTION
-    if (url === "/transactions" && method === "POST") {
-        const transaction = {
-            user_id: user.id,
-            title: body.description || body.title,
-            type: String(body.type).toLowerCase(),
-            category: body.category,
-            amount: Number(body.amount),
-            date: body.date,
-            notes: body.notes || ""
-        };
-
-        if (
-            !transaction.title ||
-            !["income", "expense"].includes(transaction.type) ||
-            !transaction.category ||
-            !Number.isFinite(transaction.amount) ||
-            transaction.amount <= 0 ||
-            !transaction.date
-        ) {
-            throw new Error("Invalid transaction details.");
+            if (error) throw error;
         }
-
-        const { data, error } = await window.supabaseClient
-            .from("transactions")
-            .insert(transaction)
-            .select()
-            .single();
-
-        if (error) throw error;
-
-        return {
-            success: true,
-            transaction: normalizeTransaction(data)
-        };
-    }
-
-    // UPDATE TRANSACTION
-    const transactionMatch = url.match(/^\/transactions\/([^/]+)$/);
-
-    if (transactionMatch && method === "PUT") {
-        const id = decodeURIComponent(transactionMatch[1]);
-
-        const updates = {
-            title: body.description || body.title,
-            type: String(body.type).toLowerCase(),
-            category: body.category,
-            amount: Number(body.amount),
-            date: body.date
-        };
-
-        if (
-            !updates.title ||
-            !["income", "expense"].includes(updates.type) ||
-            !updates.category ||
-            !Number.isFinite(updates.amount) ||
-            updates.amount <= 0 ||
-            !updates.date
-        ) {
-            throw new Error("Invalid transaction details.");
-        }
-
-        const { data, error } = await window.supabaseClient
-            .from("transactions")
-            .update(updates)
-            .eq("id", id)
-            .eq("user_id", user.id)
-            .select()
-            .single();
-
-        if (error) throw error;
-
-        return {
-            success: true,
-            transaction: normalizeTransaction(data)
-        };
-    }
-
-    // DELETE TRANSACTION
-    if (transactionMatch && method === "DELETE") {
-        const id = decodeURIComponent(transactionMatch[1]);
-
-        const { error } = await window.supabaseClient
-            .from("transactions")
-            .delete()
-            .eq("id", id)
-            .eq("user_id", user.id);
-
-        if (error) throw error;
-
-        return { success: true };
-    }
-
-    // SAVE MONTHLY BUDGET
-    if (url === "/budget" && method === "POST") {
-        const { error } = await window.supabaseClient
-            .from("budgets")
-            .upsert({
-                user_id: user.id,
-                month: getCurrentMonth(),
-                amount: Number(body.budget)
-            }, {
-                onConflict: "user_id,month"
-            });
-
-        if (error) throw error;
 
         return { success: true };
     }
 
     // MONTHLY REPORT
     if (url === "/reports/monthly" && method === "POST") {
-        const monthKey =
-            `${body.year}-${String(body.month).padStart(2, "0")}`;
+        const year = Number(body.year);
+        const month = Number(body.month);
+
+        if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+            throw new Error("Invalid month or year.");
+        }
+
+        const monthKey = `${year}-${String(month).padStart(2, "0")}`;
 
         const { data, error } = await window.supabaseClient
             .from("transactions")
-            .select("*")
-            .eq("user_id", user.id)
-            .gte("date", `${monthKey}-01`)
-            .lt(
-                "date",
-                new Date(body.year, body.month, 1)
-                    .toISOString()
-                    .slice(0, 10)
-            );
+            .select("type, amount, transaction_date, date")
+            .eq("user_id", user.id);
 
         if (error) throw error;
 
-        const rows = data || [];
+        const rows = (data || []).filter(t =>
+            String(t.transaction_date || t.date || "").startsWith(monthKey)
+        );
 
         const totalIncome = rows
-            .filter(t => t.type === "income")
+            .filter(t => String(t.type || "").toLowerCase() === "income")
             .reduce((sum, t) => sum + Number(t.amount), 0);
 
         const totalExpense = rows
-            .filter(t => t.type === "expense")
+            .filter(t => String(t.type || "").toLowerCase() === "expense")
             .reduce((sum, t) => sum + Number(t.amount), 0);
 
         return {
@@ -538,29 +286,32 @@ async function api(url, options = {}) {
 
     // CATEGORY REPORT
     if (url === "/reports/categories" && method === "POST") {
-        const monthKey =
-            `${body.year}-${String(body.month).padStart(2, "0")}`;
+        const year = Number(body.year);
+        const month = Number(body.month);
 
-        const endDate = new Date(body.year, body.month, 1)
-            .toISOString()
-            .slice(0, 10);
+        if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+            throw new Error("Invalid month or year.");
+        }
+
+        const monthKey = `${year}-${String(month).padStart(2, "0")}`;
 
         const { data, error } = await window.supabaseClient
             .from("transactions")
-            .select("category, amount")
-            .eq("user_id", user.id)
-            .eq("type", "expense")
-            .gte("date", `${monthKey}-01`)
-            .lt("date", endDate);
+            .select("type, category, amount, transaction_date, date")
+            .eq("user_id", user.id);
 
         if (error) throw error;
 
         const totals = {};
 
-        (data || []).forEach(row => {
-            totals[row.category] =
-                (totals[row.category] || 0) + Number(row.amount);
-        });
+        (data || [])
+            .filter(row =>
+                String(row.type || "").toLowerCase() === "expense" &&
+                String(row.transaction_date || row.date || "").startsWith(monthKey)
+            )
+            .forEach(row => {
+                totals[row.category] = (totals[row.category] || 0) + Number(row.amount);
+            });
 
         return {
             success: true,
@@ -572,7 +323,6 @@ async function api(url, options = {}) {
 
     throw new Error(`Unsupported API request: ${method} ${url}`);
 }
-
 
 
 /* NOTIFICATION */
@@ -614,7 +364,28 @@ function showPage(page) {
         generateReport();
     }
 }
+function populateCategoryFilter() {
+    const filter = $("filter-category");
+    if (!filter) return;
 
+    const currentValue = filter.value || "all";
+
+    const categories = [...new Set(
+        transactions.map(t => t.category).filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b));
+
+    filter.innerHTML =
+        '<option value="all">All Categories</option>' +
+        categories.map(category =>
+            `<option value="${escapeHTML(category)}">${escapeHTML(category)}</option>`
+        ).join("");
+
+    if (currentValue === "all" || categories.includes(currentValue)) {
+        filter.value = currentValue;
+    } else {
+        filter.value = "all";
+    }
+}
 /* LOAD DATA */
 
 
@@ -650,7 +421,7 @@ function renderDashboard() {
     $("savings-rate").textContent =
         Number(dashboard.savingsRate || 0).toFixed(1) + "%";
 
-    const recent = [...transactions].reverse().slice(0, 5);
+    const recent = transactions.slice(0, 5);
 
     $("recent-list").innerHTML = recent.length
         ? recent.map(t => `
@@ -871,11 +642,24 @@ function renderDashboardCategoryChart() {
 function renderTransactions() {
 
     const keyword = $("search").value.toLowerCase().trim();
+    const typeFilter = $("filter-type") ? $("filter-type").value : "all";
+    const categoryFilter = $("filter-category") ? $("filter-category").value : "all";
 
-    const filtered = [...transactions].reverse().filter(t =>
-        [t.category, t.description, t.type, t.date]
-            .join(" ").toLowerCase().includes(keyword)
-    );
+    const filtered = transactions.filter(t => {
+        const matchesKeyword = !keyword || [t.category, t.description, t.type, t.date]
+            .join(" ").toLowerCase().includes(keyword);
+
+        const matchesType =
+            typeFilter === "all" ||
+            (typeFilter === "1" && t.type === "Income") ||
+            (typeFilter === "2" && t.type === "Expense");
+
+        const matchesCategory =
+            categoryFilter === "all" ||
+            t.category === categoryFilter;
+
+        return matchesKeyword && matchesType && matchesCategory;
+    });
 
     $("transaction-list").innerHTML = filtered.length
         ? filtered.map(t => `
@@ -1266,6 +1050,23 @@ document.querySelectorAll("[data-goto]").forEach(button => {
 
 $("search").addEventListener("input", renderTransactions);
 
+if ($("filter-type")) {
+    $("filter-type").addEventListener("change", renderTransactions);
+}
+
+if ($("filter-category")) {
+    $("filter-category").addEventListener("change", renderTransactions);
+}
+
+if ($("reset-filters")) {
+    $("reset-filters").addEventListener("click", () => {
+        $("search").value = "";
+        if ($("filter-type")) $("filter-type").value = "all";
+        if ($("filter-category")) $("filter-category").value = "all";
+        renderTransactions();
+    });
+}
+
 $("generate-report").addEventListener("click", generateReport);
 
 /* ADD OR UPDATE TRANSACTION */
@@ -1548,7 +1349,12 @@ $("profile-form").addEventListener("submit", event => {
         return;
     }
 
+    const existingProfile = JSON.parse(
+        localStorage.getItem("fintrack-profile") || "{}"
+    );
+
     const profile = {
+        userId: existingProfile.userId || currentSession?.user?.id || null,
         name,
         email
     };
@@ -1560,6 +1366,12 @@ $("profile-form").addEventListener("submit", event => {
 
     loadProfile();
     closeProfileModal();
+
+    if (window.supabaseClient && currentSession) {
+        window.supabaseClient.auth.updateUser({
+            data: { full_name: name }
+        }).catch(() => {});
+    }
 
     notify("Profile updated successfully!");
 
@@ -1662,18 +1474,25 @@ async function showDashboard(session) {
 
     const user = session.user;
 
-    const profileName =
-        user.user_metadata?.full_name ||
-        user.email?.split("@")[0] ||
-        "Personal Account";
-
-    localStorage.setItem(
-        "fintrack-profile",
-        JSON.stringify({
-            name: profileName,
-            email: user.email || ""
-        })
+    const existingProfile = JSON.parse(
+        localStorage.getItem("fintrack-profile") || "{}"
     );
+
+    if (existingProfile.userId !== user.id) {
+        const profileName =
+            user.user_metadata?.full_name ||
+            user.email?.split("@")[0] ||
+            "Personal Account";
+
+        localStorage.setItem(
+            "fintrack-profile",
+            JSON.stringify({
+                userId: user.id,
+                name: profileName,
+                email: user.email || ""
+            })
+        );
+    }
 
     loadProfile();
 
@@ -1834,6 +1653,12 @@ window.supabaseClient.auth.onAuthStateChange(
 
             transactions = [];
             dashboard = {};
+
+            const logoutBtn = $("logout-btn");
+            if (logoutBtn) {
+                logoutBtn.disabled = false;
+                logoutBtn.textContent = "Logout";
+            }
 
             showLoginScreen();
 
