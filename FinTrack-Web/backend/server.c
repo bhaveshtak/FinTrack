@@ -45,6 +45,12 @@ static const char *content_type(const char *path) {
     if (strcmp(ext, ".json") == 0)
         return "application/json; charset=utf-8";
 
+    if (strcmp(ext, ".zip") == 0)
+        return "application/zip";
+
+    if (strcmp(ext, ".png") == 0)
+        return "image/png";
+
     return "application/octet-stream";
 }
 
@@ -224,6 +230,24 @@ static void serve_frontend(SOCKET client, const char *url) {
     }
     else if (strcmp(url, "/supabase-config.js") == 0) {
         filename = "supabase-config.js";
+    }
+    else if (strcmp(url, "/FinTrack.exe") == 0) {
+        filename = "FinTrack.exe";
+    }
+    else if (strcmp(url, "/FinTrack-Windows.zip") == 0) {
+        filename = "FinTrack-Windows.zip";
+    }
+    else if (strcmp(url, "/manifest.json") == 0) {
+        filename = "manifest.json";
+    }
+    else if (strcmp(url, "/sw.js") == 0) {
+        filename = "sw.js";
+    }
+    else if (strcmp(url, "/icons/icon-192.png") == 0) {
+        filename = "icons/icon-192.png";
+    }
+    else if (strcmp(url, "/icons/icon-512.png") == 0) {
+        filename = "icons/icon-512.png";
     }
     else {
         send_response(

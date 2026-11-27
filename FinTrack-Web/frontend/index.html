@@ -5,13 +5,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FinTrack | Personal Finance Manager</title>
+    <meta name="theme-color" content="#5869df">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FinTrack">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
     <link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
     <div id="auth-screen" class="auth-screen">
     <div class="auth-card">
-        <h1>☁ FinTrack</h1>
+        <h1 class="brand-heading"><img src="./icons/icon-192.png" alt="FinTrack Logo" class="brand-logo-img"> FinTrack</h1>
         <p id="auth-subtitle">Login to manage your finances</p>
 
         <form id="auth-form">
@@ -44,7 +52,7 @@
     <!-- SIDEBAR -->
     <aside class="sidebar">
 
-        <div class="logo">◈ FinTrack</div>
+        <div class="logo"><img src="./icons/icon-192.png" alt="FinTrack Logo" class="sidebar-logo-img"> FinTrack</div>
 
         <h3>WORKSPACE</h3>
 
@@ -63,6 +71,10 @@
 
             <button class="nav-item" data-page="reports">
                 ▥ Reports
+            </button>
+
+            <button class="nav-item" data-page="download">
+                ⬇ Download App
             </button>
         </nav>
 
@@ -588,6 +600,184 @@
 
         </section>
 
+        <!-- DOWNLOAD APP PAGE -->
+        <section id="download-page" class="page hidden">
+
+            <!-- Hero Banner -->
+            <div class="download-hero">
+                <div class="download-hero-text">
+                    <p class="section-label">MOBILE &amp; DESKTOP APP</p>
+                    <h1>Install FinTrack App</h1>
+                    <p class="download-hero-sub">
+                        Install FinTrack directly on your <strong>Android, iPhone, or PC</strong>.<br>
+                        Appears on your Home Screen with its own icon — works just like a native mobile app!
+                    </p>
+                    <div class="download-hero-btns">
+                        <button type="button" id="install-pwa-btn" class="download-main-btn">
+                            <span class="download-icon">📱</span>
+                            <span>
+                                <strong>Install Mobile App</strong>
+                                <small>Android · iPhone · Chrome · Edge</small>
+                            </span>
+                        </button>
+                        <a id="download-exe-btn" class="download-secondary-btn" href="./FinTrack-Windows.zip" download="FinTrack-Windows.zip">
+                            💻 Windows Console (.zip)
+                        </a>
+                    </div>
+                    <p id="pwa-install-status" class="download-note">
+                        ✔ Home Screen Icon &nbsp;·&nbsp; ✔ Full-Screen App View &nbsp;·&nbsp; ✔ Cloud Synced
+                    </p>
+                </div>
+                <div class="download-hero-visual">
+                    <div class="terminal-mockup">
+                        <div class="terminal-bar">
+                            <span class="t-dot red"></span>
+                            <span class="t-dot yellow"></span>
+                            <span class="t-dot green"></span>
+                            <span class="t-title">FinTrack.exe</span>
+                        </div>
+                        <div class="terminal-body">
+                            <p><span class="t-green">====================================================</span></p>
+                            <p><span class="t-white">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;FINTRACK</span></p>
+                            <p><span class="t-white">&nbsp;&nbsp;&nbsp;&nbsp;SMART PERSONAL FINANCE MANAGER</span></p>
+                            <p><span class="t-green">====================================================</span></p>
+                            <p>&nbsp;</p>
+                            <p><span class="t-cyan">TRANSACTION MANAGEMENT</span></p>
+                            <p><span class="t-white">&nbsp;1. Add Income</span></p>
+                            <p><span class="t-white">&nbsp;2. Add Expense</span></p>
+                            <p><span class="t-white">&nbsp;3. View All Transactions</span></p>
+                            <p><span class="t-white">&nbsp;4. Search Transactions</span></p>
+                            <p>&nbsp;</p>
+                            <p><span class="t-cyan">FINANCIAL ANALYSIS</span></p>
+                            <p><span class="t-white">&nbsp;7. Dashboard</span></p>
+                            <p><span class="t-white">&nbsp;8. Set Monthly Budget</span></p>
+                            <p>&nbsp;</p>
+                            <p><span class="t-yellow">Enter your choice: </span><span class="t-cursor">█</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Features Grid -->
+            <div class="download-features-title">
+                <h2>What's Inside the Desktop App?</h2>
+                <p>Everything you need to manage your finances — offline, fast, and private.</p>
+            </div>
+
+            <div class="download-features-grid">
+                <div class="download-feature-card">
+                    <div class="feature-icon">💰</div>
+                    <h3>Add Income &amp; Expenses</h3>
+                    <p>Log any transaction with amount, category, description and date in seconds.</p>
+                </div>
+                <div class="download-feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h3>Dashboard Overview</h3>
+                    <p>Instantly view total income, total expenses, current balance and savings rate.</p>
+                </div>
+                <div class="download-feature-card">
+                    <div class="feature-icon">🎯</div>
+                    <h3>Monthly Budget</h3>
+                    <p>Set a monthly spending limit and track how much budget is remaining.</p>
+                </div>
+                <div class="download-feature-card">
+                    <div class="feature-icon">🔍</div>
+                    <h3>Search &amp; Filter</h3>
+                    <p>Find any transaction instantly using category or description keywords.</p>
+                </div>
+                <div class="download-feature-card">
+                    <div class="feature-icon">📋</div>
+                    <h3>Monthly Reports</h3>
+                    <p>Get a complete income vs expense summary for any month and year.</p>
+                </div>
+                <div class="download-feature-card">
+                    <div class="feature-icon">📂</div>
+                    <h3>CSV Export &amp; Backup</h3>
+                    <p>Export all transactions to CSV or create a full backup of your data file.</p>
+                </div>
+            </div>
+
+            <!-- How to run -->
+            <div class="download-howto-card">
+                <h2>📱 How to Install on Mobile</h2>
+                <div class="howto-steps">
+                    <div class="howto-step">
+                        <div class="step-num">1</div>
+                        <div class="step-text">
+                            <strong>Open FinTrack in Mobile Browser</strong>
+                            <p>Visit <code>bhaveshtak.github.io/FinTrack</code> in Chrome (Android) or Safari (iPhone).</p>
+                        </div>
+                    </div>
+                    <div class="howto-step">
+                        <div class="step-num">2</div>
+                        <div class="step-text">
+                            <strong>Tap "Install Mobile App"</strong>
+                            <p>On Android Chrome, tap the button above or tap <strong>⋮ Menu → Install app</strong>.</p>
+                        </div>
+                    </div>
+                    <div class="howto-step">
+                        <div class="step-num">3</div>
+                        <div class="step-text">
+                            <strong>On iPhone (Safari)</strong>
+                            <p>Tap the <strong>Share (↑)</strong> button at the bottom and select <strong>Add to Home Screen</strong>.</p>
+                        </div>
+                    </div>
+                    <div class="howto-step">
+                        <div class="step-num">4</div>
+                        <div class="step-text">
+                            <strong>Launch from Home Screen</strong>
+                            <p>The <strong>FinTrack</strong> icon appears on your phone — open it like any normal app!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Requirements -->
+            <div class="download-sysreq">
+                <h2>System Requirements</h2>
+                <div class="sysreq-grid">
+                    <div class="sysreq-item">
+                        <span class="sysreq-label">OS</span>
+                        <span class="sysreq-val">Windows 7 / 8 / 10 / 11 (64-bit)</span>
+                    </div>
+                    <div class="sysreq-item">
+                        <span class="sysreq-label">Runtime</span>
+                        <span class="sysreq-val">Standalone .exe (no extra setup required)</span>
+                    </div>
+                    <div class="sysreq-item">
+                        <span class="sysreq-label">Storage</span>
+                        <span class="sysreq-val">Less than 1 MB</span>
+                    </div>
+                    <div class="sysreq-item">
+                        <span class="sysreq-label">Internet</span>
+                        <span class="sysreq-val">Not required (fully offline)</span>
+                    </div>
+                    <div class="sysreq-item">
+                        <span class="sysreq-label">Version</span>
+                        <span class="sysreq-val">v1.0 · November 2026</span>
+                    </div>
+                    <div class="sysreq-item">
+                        <span class="sysreq-label">License</span>
+                        <span class="sysreq-val">Open Source (MIT)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom CTA -->
+            <div class="download-cta">
+                <h2>Get FinTrack on Your Phone Today!</h2>
+                <p>Install the app on your Home Screen and track your money anywhere, anytime.</p>
+                <button type="button" id="install-pwa-btn-2" class="download-main-btn">
+                    <span class="download-icon">📱</span>
+                    <span>
+                        <strong>Install FinTrack App</strong>
+                        <small>Free · Mobile &amp; Desktop</small>
+                    </span>
+                </button>
+            </div>
+
+        </section>
+
     </main>
 
 </div>
@@ -745,6 +935,35 @@
 <!-- NOTIFICATION -->
 <div id="toast" class="toast"></div>
 
+<!-- INSTALL APP GUIDE MODAL -->
+<div class="modal hidden" id="install-guide-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div>
+                <p class="section-label">INSTALL FINTRACK APP</p>
+                <h2>Add to Home Screen / Desktop</h2>
+            </div>
+            <button type="button" class="close-modal" id="close-install-guide">×</button>
+        </div>
+        <div style="display:grid;gap:14px;margin-top:10px;line-height:1.6;">
+            <div>
+                <strong>📱 Android (Chrome):</strong>
+                <p>Tap <b>⋮ (top-right menu)</b> → <b>Install app</b> or <b>Add to Home screen</b>.</p>
+            </div>
+            <div>
+                <strong>🍎 iPhone / iPad (Safari):</strong>
+                <p>Tap <b>Share (↑)</b> at the bottom → <b>Add to Home Screen</b>.</p>
+            </div>
+            <div>
+                <strong>💻 PC (Chrome / Edge):</strong>
+                <p>Click the <b>Install icon (⊕ / 🖥️⬇)</b> on the right side of the address bar, or open <b>Menu (⋮ / ⋯) → Apps → Install FinTrack</b>.</p>
+            </div>
+        </div>
+        <button type="button" class="primary-btn" id="ok-install-guide" style="margin-top:18px;width:100%;">
+            Got it
+        </button>
+    </div>
+</div>
 
 <!-- JAVASCRIPT -->
 

@@ -1048,6 +1048,90 @@ document.querySelectorAll("[data-goto]").forEach(button => {
 
 });
 
+["download-exe-btn", "download-exe-btn-2"].forEach(id => {
+    const btn = $(id);
+    if (btn) {
+        btn.addEventListener("click", () => {
+            showToast("Downloading FinTrack-Windows.zip...");
+        });
+    }
+});
+
+/* PWA MOBILE APP INSTALL */
+let deferredInstallPrompt = null;
+
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+
+window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    const status = $("pwa-install-status");
+    if (status) {
+        status.textContent = "✔ Ready to install! Tap 'Install Mobile App' above.";
+    }
+});
+
+window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    showToast("FinTrack App installed on your device!");
+    const status = $("pwa-install-status");
+    if (status) {
+        status.textContent = "✔ FinTrack is already installed on this device!";
+    }
+});
+
+function closeInstallGuide() {
+    if ($("install-guide-modal")) {
+        $("install-guide-modal").classList.add("hidden");
+    }
+}
+
+async function handleInstallApp() {
+    if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice.outcome === "accepted") {
+            showToast("Installing FinTrack App...");
+        }
+        return;
+    }
+
+    if (window.matchMedia("(display-mode: standalone)").matches) {
+        showToast("FinTrack App is already installed!");
+        return;
+    }
+
+    if ($("install-guide-modal")) {
+        $("install-guide-modal").classList.remove("hidden");
+    } else {
+        showToast("Open browser menu (⋮) → 'Install app' / 'Add to Home screen'");
+    }
+}
+
+if ($("close-install-guide")) {
+    $("close-install-guide").addEventListener("click", closeInstallGuide);
+}
+if ($("ok-install-guide")) {
+    $("ok-install-guide").addEventListener("click", closeInstallGuide);
+}
+if ($("install-guide-modal")) {
+    $("install-guide-modal").addEventListener("click", event => {
+        if (event.target === $("install-guide-modal")) {
+            closeInstallGuide();
+        }
+    });
+}
+
+["install-pwa-btn", "install-pwa-btn-2"].forEach(id => {
+    const btn = $(id);
+    if (btn) {
+        btn.addEventListener("click", handleInstallApp);
+    }
+});
+
 $("search").addEventListener("input", renderTransactions);
 
 if ($("filter-type")) {
