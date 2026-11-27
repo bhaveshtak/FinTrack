@@ -105,6 +105,10 @@ button {
     font-weight: 600;
 }
 
+#install-guide-modal {
+    z-index: 100000;
+}
+
 .logo span {
     color: #8c9aff;
 }
