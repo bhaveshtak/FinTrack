@@ -1125,7 +1125,7 @@ if ($("install-guide-modal")) {
     });
 }
 
-["install-pwa-btn", "install-pwa-btn-2"].forEach(id => {
+["install-pwa-btn", "install-pwa-btn-2", "auth-install-btn", "topbar-install-btn"].forEach(id => {
     const btn = $(id);
     if (btn) {
         btn.addEventListener("click", handleInstallApp);

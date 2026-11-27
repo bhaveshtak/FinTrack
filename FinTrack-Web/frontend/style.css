@@ -97,6 +97,14 @@ button {
     object-fit: cover;
 }
 
+.auth-install-btn {
+    width: 100%;
+    margin-top: 14px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
 .logo span {
     color: #8c9aff;
 }
@@ -668,8 +676,8 @@ textarea {
     }
 
     nav {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 5px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
     }
 
     .nav-item {
