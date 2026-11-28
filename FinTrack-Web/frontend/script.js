@@ -1351,3 +1351,6 @@ if (document.readyState === "loading") {
 } else {
     initApp();
 }
+document.getElementById("open-profile-mobile")?.addEventListener("click", () => {
+    document.getElementById("open-profile")?.click();
+});
