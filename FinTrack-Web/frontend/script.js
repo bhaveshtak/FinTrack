@@ -1,5 +1,3 @@
-
-
 const API = "/api";
 
 let transactions = [];
@@ -96,7 +94,7 @@ async function api(url, options = {}) {
         let totalExpense = 0;
 
         (rows || []).forEach(row => {
-            if (row.type.toLowerCase() === "income") {
+            if (String(row.type || "").toLowerCase() === "income") {
                 totalIncome += Number(row.amount);
             } else {
                 totalExpense += Number(row.amount);
@@ -324,7 +322,6 @@ async function api(url, options = {}) {
     throw new Error(`Unsupported API request: ${method} ${url}`);
 }
 
-
 /* NOTIFICATION */
 
 function notify(message) {
@@ -337,6 +334,8 @@ function notify(message) {
         $("toast").classList.remove("show");
     }, 2500);
 }
+
+const showToast = notify;
 
 /* PAGE NAVIGATION */
 
@@ -359,11 +358,9 @@ function showPage(page) {
 
     if (page === "transactions") renderTransactions();
     if (page === "budget") renderBudget();
-
-    if (page === "reports") {
-        generateReport();
-    }
+    if (page === "reports") generateReport();
 }
+
 function populateCategoryFilter() {
     const filter = $("filter-category");
     if (!filter) return;
@@ -386,9 +383,8 @@ function populateCategoryFilter() {
         filter.value = "all";
     }
 }
+
 /* LOAD DATA */
-
-
 
 async function refreshData() {
     const [transactionData, dashboardData] = await Promise.all([
@@ -403,17 +399,13 @@ async function refreshData() {
     populateCategoryFilter();
     renderTransactions();
     renderBudget();
-
-    // Monthly Financial Insights
     renderMonthlyInsights();
     renderSavingsGoal();
 }
 
-
 /* DASHBOARD */
 
 function renderDashboard() {
-
     $("total-income").textContent = money(dashboard.totalIncome);
     $("total-expense").textContent = money(dashboard.totalExpense);
     $("balance").textContent = money(dashboard.balance);
@@ -441,7 +433,6 @@ function renderDashboard() {
         `).join("")
         : `<tr><td colspan="5" class="empty">No transactions yet. Add your first transaction!</td></tr>`;
 
-    // UPDATE DASHBOARD CHARTS
     renderDashboardCharts();
 }
 
@@ -455,16 +446,13 @@ function renderDashboardCharts() {
 /* MONTHLY INCOME VS EXPENSE CHART */
 
 function renderMonthlyChart() {
-
     const chart = $("monthly-chart");
-
     if (!chart) return;
 
     const today = new Date();
     const months = [];
 
     for (let i = 5; i >= 0; i--) {
-
         const date = new Date(
             today.getFullYear(),
             today.getMonth() - i,
@@ -473,21 +461,17 @@ function renderMonthlyChart() {
 
         const year = date.getFullYear();
         const month = date.getMonth();
-
         const key = `${year}-${String(month + 1).padStart(2, "0")}`;
 
         months.push({
             key,
-            label: date.toLocaleString("en-IN", {
-                month: "short"
-            }),
+            label: date.toLocaleString("en-IN", { month: "short" }),
             income: 0,
             expense: 0
         });
     }
 
     transactions.forEach(transaction => {
-
         const monthData = months.find(item =>
             item.key === String(transaction.date).slice(0, 7)
         );
@@ -503,10 +487,7 @@ function renderMonthlyChart() {
 
     const maxAmount = Math.max(
         1,
-        ...months.flatMap(item => [
-            item.income,
-            item.expense
-        ])
+        ...months.flatMap(item => [item.income, item.expense])
     );
 
     chart.innerHTML = `
@@ -516,20 +497,13 @@ function renderMonthlyChart() {
         </div>
 
         <div class="monthly-bars">
-
             ${months.map(item => {
-
-                const incomeHeight =
-                    (item.income / maxAmount) * 100;
-
-                const expenseHeight =
-                    (item.expense / maxAmount) * 100;
+                const incomeHeight = (item.income / maxAmount) * 100;
+                const expenseHeight = (item.expense / maxAmount) * 100;
 
                 return `
                     <div class="monthly-bar-group">
-
                         <div class="bar-values">
-
                             <div
                                 class="monthly-bar income-bar"
                                 style="height:${Math.max(2, incomeHeight)}%"
@@ -541,18 +515,14 @@ function renderMonthlyChart() {
                                 style="height:${Math.max(2, expenseHeight)}%"
                                 title="Expenses: ${money(item.expense)}">
                             </div>
-
                         </div>
 
                         <span class="month-label">
                             ${item.label}
                         </span>
-
                     </div>
                 `;
-
             }).join("")}
-
         </div>
     `;
 }
@@ -560,87 +530,60 @@ function renderMonthlyChart() {
 /* CATEGORY-WISE EXPENSE CHART */
 
 function renderDashboardCategoryChart() {
-
     const chart = $("dashboard-category-chart");
-
     if (!chart) return;
 
     const categoryTotals = {};
 
     transactions.forEach(transaction => {
-
         if (transaction.type !== "Expense") return;
 
         const category = transaction.category || "Other";
-
         categoryTotals[category] =
-            (categoryTotals[category] || 0) +
-            Number(transaction.amount);
+            (categoryTotals[category] || 0) + Number(transaction.amount);
     });
 
     const categories = Object.entries(categoryTotals)
-        .map(([category, amount]) => ({
-            category,
-            amount
-        }))
+        .map(([category, amount]) => ({ category, amount }))
         .sort((a, b) => b.amount - a.amount);
 
     if (categories.length === 0) {
-
         chart.innerHTML = `
             <p class="empty">
                 No expense data available yet.
             </p>
         `;
-
         return;
     }
 
-    const total = categories.reduce(
-        (sum, item) => sum + item.amount,
-        0
-    );
+    const total = categories.reduce((sum, item) => sum + item.amount, 0);
 
     chart.innerHTML = categories.map(item => {
-
-        const percentage = total > 0
-            ? (item.amount / total) * 100
-            : 0;
+        const percentage = total > 0 ? (item.amount / total) * 100 : 0;
 
         return `
             <div class="dashboard-category-item">
-
                 <div class="dashboard-category-info">
-
-                    <strong>
-                        ${escapeHTML(item.category)}
-                    </strong>
-
+                    <strong>${escapeHTML(item.category)}</strong>
                     <span>${money(item.amount)}</span>
-
                 </div>
 
                 <div class="dashboard-category-track">
-
                     <div
                         class="dashboard-category-fill"
                         style="width:${percentage}%">
                     </div>
-
                 </div>
 
                 <small>${percentage.toFixed(1)}% of expenses</small>
-
             </div>
         `;
-
     }).join("");
 }
 
 /* TRANSACTIONS */
 
 function renderTransactions() {
-
     const keyword = $("search").value.toLowerCase().trim();
     const typeFilter = $("filter-type") ? $("filter-type").value : "all";
     const categoryFilter = $("filter-category") ? $("filter-category").value : "all";
@@ -684,10 +627,10 @@ function renderTransactions() {
         : `<tr><td colspan="6" class="empty">No matching transactions found.</td></tr>`;
 }
 
+/* MONTHLY INSIGHTS */
 
 function renderMonthlyInsights() {
     const now = new Date();
-
     const currentMonth =
         `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
@@ -704,15 +647,12 @@ function renderMonthlyInsights() {
         .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
     const savings = income - expense;
-    const spendingRate = income > 0
-        ? (expense / income) * 100
-        : 0;
+    const spendingRate = income > 0 ? (expense / income) * 100 : 0;
 
     $("insight-income").textContent = money(income);
     $("insight-expense").textContent = money(expense);
     $("insight-savings").textContent = money(savings);
-    $("insight-spending-rate").textContent =
-        spendingRate.toFixed(1) + "%";
+    $("insight-spending-rate").textContent = spendingRate.toFixed(1) + "%";
 
     $("insight-status").textContent =
         savings >= 0 ? "Good Financial Health" : "Spending Exceeds Income";
@@ -723,15 +663,11 @@ function renderMonthlyInsights() {
             : "Your expenses are higher than your income. Try reducing spending.";
 }
 
+/* SAVINGS GOAL */
 
 function renderSavingsGoal() {
-
-    const goal = Number(
-        localStorage.getItem("fintrack-savings-goal") || 0
-    );
-
+    const goal = Number(localStorage.getItem("fintrack-savings-goal") || 0);
     const now = new Date();
-
     const currentMonth =
         `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
@@ -752,22 +688,16 @@ function renderSavingsGoal() {
 
     const savings = income - expense;
     const remaining = Math.max(0, goal - savings);
-
     const percentage = goal > 0
         ? Math.min(100, Math.max(0, (savings / goal) * 100))
         : 0;
 
     $("savings-goal-input").value = goal || "";
-
     $("current-savings").textContent = money(savings);
     $("target-savings").textContent = money(goal);
     $("remaining-savings").textContent = money(remaining);
-
-    $("savings-goal-percentage").textContent =
-        `${percentage.toFixed(1)}%`;
-
-    $("savings-progress-fill").style.width =
-        `${percentage}%`;
+    $("savings-goal-percentage").textContent = `${percentage.toFixed(1)}%`;
+    $("savings-progress-fill").style.width = `${percentage}%`;
 
     const message = $("savings-goal-message");
 
@@ -786,17 +716,11 @@ function renderSavingsGoal() {
     }
 }
 
-
 /* BUDGET */
 
-
 function renderBudget() {
-
     const budget = Number(dashboard.monthlyBudget || 0);
-
-    // Calculate current month's expenses
     const today = new Date();
-
     const currentMonth =
         `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
 
@@ -808,11 +732,7 @@ function renderBudget() {
         .reduce((total, t) => total + Number(t.amount), 0);
 
     const remaining = budget - spent;
-
-    const percentage = budget > 0
-        ? (spent / budget) * 100
-        : 0;
-
+    const percentage = budget > 0 ? (spent / budget) * 100 : 0;
     const safePercentage = Math.min(percentage, 100);
 
     $("budget-input").value = budget || "";
@@ -820,7 +740,6 @@ function renderBudget() {
     $("budget-spent").textContent = money(spent);
     $("budget-remaining").textContent = money(remaining);
 
-    // Progress bar
     const progressFill = $("budget-progress-fill");
     const percentageText = $("budget-percentage");
     const statusText = $("budget-status");
@@ -830,49 +749,27 @@ function renderBudget() {
     }
 
     progressFill.style.width = safePercentage + "%";
+    percentageText.textContent = percentage.toFixed(1) + "%";
 
-    percentageText.textContent =
-        percentage.toFixed(1) + "%";
-
-    progressFill.classList.remove(
-        "budget-warning",
-        "budget-danger"
-    );
+    progressFill.classList.remove("budget-warning", "budget-danger");
 
     if (budget <= 0) {
-
-        statusText.textContent =
-            "Please set your monthly budget.";
-
+        statusText.textContent = "Please set your monthly budget.";
         progressFill.style.width = "0%";
-
     } else if (percentage >= 100) {
-
         progressFill.classList.add("budget-danger");
-
-        statusText.textContent =
-            `Budget exceeded by ${money(spent - budget)}!`;
-
+        statusText.textContent = `Budget exceeded by ${money(spent - budget)}!`;
     } else if (percentage >= 80) {
-
         progressFill.classList.add("budget-warning");
-
-        statusText.textContent =
-            `Warning! Only ${money(remaining)} remaining.`;
-
+        statusText.textContent = `Warning! Only ${money(remaining)} remaining.`;
     } else {
-
-        statusText.textContent =
-            `${money(remaining)} remaining this month.`;
-
+        statusText.textContent = `${money(remaining)} remaining this month.`;
     }
 }
-
 
 /* MONTHLY REPORT */
 
 async function generateReport() {
-
     const month = Number($("report-month").value);
     const year = Number($("report-year").value);
 
@@ -885,33 +782,23 @@ async function generateReport() {
     const requestBody = JSON.stringify({ month, year });
 
     try {
-
         const [monthlyData, categoryData] = await Promise.all([
             api("/reports/monthly", {
                 method: "POST",
                 body: requestBody
             }),
-
             api("/reports/categories", {
                 method: "POST",
                 body: requestBody
             })
         ]);
 
-        $("report-income").textContent =
-            money(monthlyData.totalIncome);
-
-        $("report-expense").textContent =
-            money(monthlyData.totalExpense);
-
-        $("report-balance").textContent =
-            money(monthlyData.balance);
-
-        $("report-count").textContent =
-            monthlyData.transactionCount || 0;
+        $("report-income").textContent = money(monthlyData.totalIncome);
+        $("report-expense").textContent = money(monthlyData.totalExpense);
+        $("report-balance").textContent = money(monthlyData.balance);
+        $("report-count").textContent = monthlyData.transactionCount || 0;
 
         renderCategoryReport(categoryData.categories || []);
-
     } catch (error) {
         notify("Report error: " + error.message);
     }
@@ -920,18 +807,14 @@ async function generateReport() {
 /* REPORT CATEGORY CHART */
 
 function renderCategoryReport(categories) {
-
     const chart = $("category-chart");
     const table = $("category-list");
 
     if (!categories.length) {
-
         chart.innerHTML =
             `<p class="empty">No expenses found for this month.</p>`;
-
         table.innerHTML =
             `<tr><td colspan="2" class="empty">No expense data available.</td></tr>`;
-
         return;
     }
 
@@ -939,34 +822,24 @@ function renderCategoryReport(categories) {
         (a, b) => Number(b.amount) - Number(a.amount)
     );
 
-    const maxAmount = Math.max(
-        ...sorted.map(item => Number(item.amount))
-    );
+    const maxAmount = Math.max(...sorted.map(item => Number(item.amount)));
 
     chart.innerHTML = sorted.map(item => {
-
         const amount = Number(item.amount);
-
-        const percentage = maxAmount > 0
-            ? (amount / maxAmount) * 100
-            : 0;
+        const percentage = maxAmount > 0 ? (amount / maxAmount) * 100 : 0;
 
         return `
             <div class="chart-item">
-
                 <div class="chart-info">
                     <strong>${escapeHTML(item.category)}</strong>
                     <span>${money(amount)}</span>
                 </div>
 
                 <div class="chart-track">
-                    <div class="chart-bar"
-                         style="width:${percentage}%"></div>
+                    <div class="chart-bar" style="width:${percentage}%"></div>
                 </div>
-
             </div>
         `;
-
     }).join("");
 
     table.innerHTML = sorted.map(item => `
@@ -980,11 +853,8 @@ function renderCategoryReport(categories) {
 /* MODAL */
 
 function openModal(transaction = null) {
-
     $("transaction-form").reset();
-
     $("edit-id").value = transaction ? transaction.id : "";
-
     $("modal-title").textContent =
         transaction ? "Edit Transaction" : "Add Transaction";
 
@@ -992,7 +862,6 @@ function openModal(transaction = null) {
     $("amount").value = transaction ? transaction.amount : "";
     $("category").value = transaction ? transaction.category : "";
     $("description").value = transaction ? transaction.description : "";
-
     $("date").value = transaction
         ? transaction.date
         : new Date().toISOString().slice(0, 10);
@@ -1007,7 +876,6 @@ function closeModal() {
 /* HTML SECURITY */
 
 function escapeHTML(value) {
-
     return String(value ?? "").replace(/[&<>"']/g, char => ({
         "&": "&amp;",
         "<": "&lt;",
@@ -1015,37 +883,29 @@ function escapeHTML(value) {
         '"': "&quot;",
         "'": "&#39;"
     })[char]);
-
 }
 
 /* EVENT LISTENERS */
 
 $("open-add").addEventListener("click", () => openModal());
-
 $("close-modal").addEventListener("click", closeModal);
 
 $("transaction-modal").addEventListener("click", event => {
-
     if (event.target === $("transaction-modal")) {
         closeModal();
     }
-
 });
 
 document.querySelectorAll(".nav-item").forEach(button => {
-
     button.addEventListener("click", () => {
         showPage(button.dataset.page);
     });
-
 });
 
 document.querySelectorAll("[data-goto]").forEach(button => {
-
     button.addEventListener("click", () => {
         showPage(button.dataset.goto);
     });
-
 });
 
 ["download-exe-btn", "download-exe-btn-2"].forEach(id => {
@@ -1058,6 +918,7 @@ document.querySelectorAll("[data-goto]").forEach(button => {
 });
 
 /* PWA MOBILE APP INSTALL */
+
 let deferredInstallPrompt = null;
 
 if ("serviceWorker" in navigator) {
@@ -1156,12 +1017,11 @@ $("generate-report").addEventListener("click", generateReport);
 /* ADD OR UPDATE TRANSACTION */
 
 $("transaction-form").addEventListener("submit", async event => {
-
     event.preventDefault();
 
-    const id = $("edit-id").value;
+    const id = $("edit-id").value.trim();
 
-    const transaction = {
+    const payload = {
         type: $("type").value,
         amount: Number($("amount").value),
         category: $("category").value.trim(),
@@ -1169,619 +1029,113 @@ $("transaction-form").addEventListener("submit", async event => {
         date: $("date").value
     };
 
-    if (!transaction.category || !transaction.date ||
-        !Number.isFinite(transaction.amount) ||
-        transaction.amount <= 0) {
-
+    if (!payload.category || !Number.isFinite(payload.amount) || payload.amount <= 0 || !payload.date) {
         notify("Please enter valid transaction details.");
         return;
     }
 
     try {
-
-        await api(id ? `/transactions/${id}` : "/transactions", {
-            method: id ? "PUT" : "POST",
-            body: JSON.stringify(transaction)
-        });
+        if (id) {
+            await api(`/transactions/${encodeURIComponent(id)}`, {
+                method: "PUT",
+                body: JSON.stringify(payload)
+            });
+            notify("Transaction updated!");
+        } else {
+            await api("/transactions", {
+                method: "POST",
+                body: JSON.stringify(payload)
+            });
+            notify("Transaction added!");
+        }
 
         closeModal();
-
         await refreshData();
-
-        notify(id
-            ? "Transaction updated!"
-            : "Transaction added!"
-        );
-
     } catch (error) {
-        notify(error.message);
+        notify("Error: " + error.message);
     }
-
 });
 
-/* EDIT OR DELETE TRANSACTION */
+/* EDIT & DELETE TRANSACTION */
 
 $("transaction-list").addEventListener("click", async event => {
+    const editBtn = event.target.closest("[data-edit]");
+    const deleteBtn = event.target.closest("[data-delete]");
 
-    const editButton = event.target.closest("[data-edit]");
-    const deleteButton = event.target.closest("[data-delete]");
-
-    if (editButton) {
-
-        const transaction = transactions.find(
-           t => String(t.id) === String(editButton.dataset.edit)
-        );
-
+    if (editBtn) {
+        const id = editBtn.dataset.edit;
+        const transaction = transactions.find(t => String(t.id) === String(id));
         if (transaction) openModal(transaction);
+        return;
     }
 
-    if (deleteButton) {
+    if (deleteBtn) {
+        const id = deleteBtn.dataset.delete;
+        if (!confirm("Delete this transaction?")) return;
 
-        const id = deleteButton.dataset.delete;
+        try {
+            await api(`/transactions/${encodeURIComponent(id)}`, {
+                method: "DELETE"
+            });
+            notify("Transaction deleted!");
+            await refreshData();
+        } catch (error) {
+            notify("Delete error: " + error.message);
+        }
+    }
+});
 
-        if (!confirm("Are you sure you want to delete this transaction?")) {
+/* SAVE MONTHLY BUDGET */
+
+if ($("budget-form")) {
+    $("budget-form").addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const budget = Number($("budget-input").value);
+        if (!Number.isFinite(budget) || budget < 0) {
+            notify("Please enter a valid budget amount.");
             return;
         }
 
         try {
-
-            await api(`/transactions/${id}`, {
-                method: "DELETE"
+            await api("/budget", {
+                method: "POST",
+                body: JSON.stringify({ budget })
             });
-
+            notify("Monthly budget saved!");
             await refreshData();
-
-            notify("Transaction deleted!");
-
         } catch (error) {
-            notify(error.message);
-        }
-    }
-
-});
-
-/* SAVE BUDGET */
-
-$("save-budget").addEventListener("click", async () => {
-
-    const budget = Number($("budget-input").value);
-
-    if (!Number.isFinite(budget) || budget < 0 ||
-        budget > 100000000) {
-
-        notify("Enter a valid budget.");
-        return;
-    }
-
-    try {
-
-        await api("/budget", {
-            method: "POST",
-            body: JSON.stringify({ budget })
-        });
-
-        await refreshData();
-
-        notify("Budget saved successfully!");
-
-    } catch (error) {
-        notify(error.message);
-    }
-
-});
-
-/* CSV EXPORT */
-
-
-/* CSV EXPORT FROM SUPABASE DATA */
-
-$("export-csv").addEventListener("click", () => {
-    try {
-        const headers = [
-            "Description",
-            "Type",
-            "Category",
-            "Amount",
-            "Date"
-        ];
-
-        const rows = transactions.map(t => [
-            t.description,
-            t.type,
-            t.category,
-            t.amount,
-            t.date
-        ]);
-
-        const csv = [headers, ...rows]
-            .map(row => row.map(value =>
-                `"${String(value ?? "").replace(/"/g, '""')}"`
-            ).join(","))
-            .join("\n");
-
-        const blob = new Blob(
-            ["\uFEFF" + csv],
-            { type: "text/csv;charset=utf-8;" }
-        );
-
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-
-        link.href = url;
-        link.download = "FinTrack_Transactions.csv";
-        link.click();
-
-        URL.revokeObjectURL(url);
-
-        notify("CSV exported successfully!");
-    } catch (error) {
-        notify("CSV export failed: " + error.message);
-    }
-});
-
-
-/* INITIALIZE */
-
-async function initialize() {
-
-    const today = new Date();
-
-    $("report-month").value = today.getMonth() + 1;
-    $("report-year").value = today.getFullYear();
-
-    try {
-
-        await refreshData();
-
-    } catch (error) {
-
-        notify("Could not load FinTrack data: " + error.message);
-
-    }
-
-}
-
-//initialize();
-/* ===== DARK / LIGHT MODE ===== */
-
-function applyTheme(theme) {
-
-    document.body.classList.toggle(
-        "dark-mode",
-        theme === "dark"
-    );
-
-    const button = $("theme-toggle");
-
-    if (button) {
-        button.textContent =
-            theme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
-    }
-
-    localStorage.setItem("fintrack-theme", theme);
-}
-
-function toggleTheme() {
-
-    const isDark = document.body.classList.contains("dark-mode");
-
-    applyTheme(isDark ? "light" : "dark");
-}
-
-$("theme-toggle").addEventListener("click", toggleTheme);
-
-// Restore previously selected theme
-applyTheme(localStorage.getItem("fintrack-theme") || "light");
-/* ===== PROFILE SETTINGS ===== */
-
-function loadProfile() {
-
-    const savedProfile = JSON.parse(
-        localStorage.getItem("fintrack-profile") || "{}"
-    );
-
-    const name = savedProfile.name || "Personal Account";
-    const email = savedProfile.email || "Finance Manager";
-
-    $("sidebar-profile-name").textContent = name;
-    $("sidebar-profile-email").textContent = email;
-
-    $("profile-avatar").textContent =
-        name === "Personal Account"
-            ? "FT"
-            : name.trim().charAt(0).toUpperCase() || "FT";
-
-}
-
-function openProfileModal() {
-
-    const savedProfile = JSON.parse(
-        localStorage.getItem("fintrack-profile") || "{}"
-    );
-
-    $("profile-name").value = savedProfile.name || "";
-    $("profile-email").value = savedProfile.email || "";
-
-    $("profile-modal").classList.remove("hidden");
-}
-
-function closeProfileModal() {
-    $("profile-modal").classList.add("hidden");
-}
-
-$("open-profile").addEventListener("click", openProfileModal);
-
-$("close-profile").addEventListener("click", closeProfileModal);
-
-$("profile-modal").addEventListener("click", event => {
-
-    if (event.target === $("profile-modal")) {
-        closeProfileModal();
-    }
-
-});
-
-$("profile-form").addEventListener("submit", event => {
-
-    event.preventDefault();
-
-    const name = $("profile-name").value.trim();
-    const email = $("profile-email").value.trim();
-
-    if (!name || !email) {
-        notify("Please enter your name and email.");
-        return;
-    }
-
-    const existingProfile = JSON.parse(
-        localStorage.getItem("fintrack-profile") || "{}"
-    );
-
-    const profile = {
-        userId: existingProfile.userId || currentSession?.user?.id || null,
-        name,
-        email
-    };
-
-    localStorage.setItem(
-        "fintrack-profile",
-        JSON.stringify(profile)
-    );
-
-    loadProfile();
-    closeProfileModal();
-
-    if (window.supabaseClient && currentSession) {
-        window.supabaseClient.auth.updateUser({
-            data: { full_name: name }
-        }).catch(() => {});
-    }
-
-    notify("Profile updated successfully!");
-
-});
-
-// Load saved profile
-loadProfile();
-
-$("save-savings-goal").addEventListener("click", () => {
-
-    const goal = Number($("savings-goal-input").value);
-
-    if (!Number.isFinite(goal) || goal <= 0) {
-        notify("Please enter a valid savings goal!");
-        return;
-    }
-
-    localStorage.setItem("fintrack-savings-goal", goal);
-
-    renderSavingsGoal();
-
-    notify("Savings goal saved successfully! 🎯");
-});
-// ===================================
-// FINTRACK - SUPABASE AUTHENTICATION
-// ===================================
-
-
-/* ===================================
-   FINTRACK - SUPABASE AUTHENTICATION
-=================================== */
-
-let isSignupMode = false;
-let currentSession = null;
-let activeUserId = null;
-let dashboardLoadPromise = null;
-
-const authScreen = $("auth-screen");
-const authForm = $("auth-form");
-const authName = $("auth-name");
-const authEmail = $("auth-email");
-const authPassword = $("auth-password");
-const authSubmit = $("auth-submit");
-const authToggle = $("auth-toggle");
-const authMessage = $("auth-message");
-const authSubtitle = $("auth-subtitle");
-const nameField = $("name-field");
-const switchText = $("auth-switch-text");
-
-const appContainer = document.querySelector(".app");
-
-function showAuthMessage(message, success = false) {
-    authMessage.textContent = message;
-    authMessage.style.color = success ? "green" : "red";
-}
-
-function updateAuthMode() {
-    isSignupMode = !isSignupMode;
-
-    nameField.classList.toggle("hidden", !isSignupMode);
-    authName.required = isSignupMode;
-
-    authSubmit.textContent = isSignupMode
-        ? "Create Account"
-        : "Login";
-
-    authToggle.textContent = isSignupMode
-        ? "Login"
-        : "Sign Up";
-
-    authSubtitle.textContent = isSignupMode
-        ? "Create your FinTrack account"
-        : "Login to manage your finances";
-
-    switchText.textContent = isSignupMode
-        ? "Already have an account?"
-        : "Don't have an account?";
-
-    showAuthMessage("");
-}
-
-function showLoginScreen() {
-    authScreen.classList.remove("hidden");
-
-    if (appContainer) {
-        appContainer.classList.add("hidden");
-    }
-}
-
-async function showDashboard(session) {
-    if (!session) return;
-
-    currentSession = session;
-
-    authScreen.classList.add("hidden");
-
-    if (appContainer) {
-        appContainer.classList.remove("hidden");
-    }
-
-    const user = session.user;
-
-    const existingProfile = JSON.parse(
-        localStorage.getItem("fintrack-profile") || "{}"
-    );
-
-    if (existingProfile.userId !== user.id) {
-        const profileName =
-            user.user_metadata?.full_name ||
-            user.email?.split("@")[0] ||
-            "Personal Account";
-
-        localStorage.setItem(
-            "fintrack-profile",
-            JSON.stringify({
-                userId: user.id,
-                name: profileName,
-                email: user.email || ""
-            })
-        );
-    }
-
-    loadProfile();
-
-    // Load dashboard only once for the current login.
-    if (activeUserId !== user.id) {
-        activeUserId = user.id;
-        dashboardLoadPromise = null;
-    }
-
-    if (!dashboardLoadPromise) {
-        dashboardLoadPromise = initialize().catch(error => {
-            dashboardLoadPromise = null;
-            throw error;
-        });
-    }
-
-    await dashboardLoadPromise;
-}
-
-function addLogoutButton() {
-    if ($("logout-btn")) return;
-
-    const footer = document.querySelector(".sidebar-footer");
-    if (!footer) return;
-
-    const button = document.createElement("button");
-
-    button.id = "logout-btn";
-    button.type = "button";
-    button.textContent = "Logout";
-    button.className = "btn-danger";
-
-    button.style.marginTop = "12px";
-    button.style.width = "100%";
-
-    footer.appendChild(button);
-
-    button.addEventListener("click", async () => {
-        button.disabled = true;
-        button.textContent = "Logging out...";
-
-        try {
-            const { error } =
-                await window.supabaseClient.auth.signOut();
-
-            if (error) throw error;
-
-            notify("Logged out successfully!");
-
-        } catch (error) {
-            notify("Logout failed: " + error.message);
-
-            button.disabled = false;
-            button.textContent = "Logout";
+            notify("Budget error: " + error.message);
         }
     });
 }
 
-/* LOGIN / SIGNUP */
+/* SAVE SAVINGS GOAL */
 
-authToggle.addEventListener("click", updateAuthMode);
+if ($("savings-goal-form")) {
+    $("savings-goal-form").addEventListener("submit", event => {
+        event.preventDefault();
 
-authForm.addEventListener("submit", async event => {
-    event.preventDefault();
-
-    const email = authEmail.value.trim();
-    const password = authPassword.value;
-    const name = authName.value.trim();
-
-    authSubmit.disabled = true;
-    authSubmit.textContent = "Please wait...";
-
-    try {
-        if (isSignupMode) {
-            const { data, error } =
-                await window.supabaseClient.auth.signUp({
-                    email,
-                    password,
-                    options: {
-                        data: {
-                            full_name: name
-                        }
-                    }
-                });
-
-            if (error) throw error;
-
-            if (data.session) {
-                await showDashboard(data.session);
-                notify("Account created successfully!");
-            } else {
-                showAuthMessage(
-                    "Account created! Verify your email, then log in.",
-                    true
-                );
-            }
-
-        } else {
-            const { data, error } =
-                await window.supabaseClient.auth.signInWithPassword({
-                    email,
-                    password
-                });
-
-            if (error) throw error;
-
-            await showDashboard(data.session);
-
-            notify("Login successful!");
+        const goal = Number($("savings-goal-input").value);
+        if (!Number.isFinite(goal) || goal < 0) {
+            notify("Please enter a valid savings goal.");
+            return;
         }
 
-    } catch (error) {
-        showAuthMessage(error.message);
-    } finally {
-        authSubmit.disabled = false;
-
-        authSubmit.textContent = isSignupMode
-            ? "Create Account"
-            : "Login";
-    }
-});
-
-/* RESTORE SESSION */
-
-async function checkAuthSession() {
-    try {
-        const { data, error } =
-            await window.supabaseClient.auth.getSession();
-
-        if (error) throw error;
-
-        if (data.session) {
-            await showDashboard(data.session);
-            addLogoutButton();
-        } else {
-            currentSession = null;
-            activeUserId = null;
-            showLoginScreen();
-        }
-
-    } catch (error) {
-        console.error("Session error:", error);
-        showLoginScreen();
-        showAuthMessage(error.message);
-    }
+        localStorage.setItem("fintrack-savings-goal", String(goal));
+        renderSavingsGoal();
+        notify("Savings goal updated!");
+    });
 }
 
-/* AUTH STATE LISTENER */
+/* INITIALIZE APP */
 
-window.supabaseClient.auth.onAuthStateChange(
-    (event, session) => {
+document.addEventListener("DOMContentLoaded", () => {
+    const now = new Date();
+    if ($("report-month")) $("report-month").value = String(now.getMonth() + 1);
+    if ($("report-year")) $("report-year").value = String(now.getFullYear());
 
-        currentSession = session;
-
-        if (event === "SIGNED_OUT") {
-            activeUserId = null;
-            dashboardLoadPromise = null;
-
-            transactions = [];
-            dashboard = {};
-
-            const logoutBtn = $("logout-btn");
-            if (logoutBtn) {
-                logoutBtn.disabled = false;
-                logoutBtn.textContent = "Logout";
-            }
-
-            showLoginScreen();
-
-            authForm.reset();
-            showAuthMessage(
-                "You have been logged out.",
-                true
-            );
-        }
-
-        if (
-            event === "SIGNED_IN" ||
-            event === "TOKEN_REFRESHED" ||
-            event === "INITIAL_SESSION"
-        ) {
-            if (session) {
-                setTimeout(() => {
-                    showDashboard(session).catch(error => {
-                        console.error(
-                            "Dashboard loading error:",
-                            error
-                        );
-                        notify(
-                            "Dashboard error: " + error.message
-                        );
-                    });
-
-                    addLogoutButton();
-                }, 0);
-            }
-        }
-    }
-);
-
-/* START AUTHENTICATION */
-
-showLoginScreen();
-addLogoutButton();
-checkAuthSession();
-
-
-
+    refreshData().catch(error => {
+        console.error(error);
+    });
+});
