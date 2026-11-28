@@ -33,17 +33,24 @@ function escapeHTML(value) {
 /* NOTIFICATION */
 
 function notify(message) {
-    const toast = $("toast");
+    let toast = $("toast");
     if (!toast) {
-        console.log("[FinTrack]", message);
-        return;
+        toast = document.createElement("div");
+        toast.id = "toast";
+        toast.className = "toast";
+        toast.style.cssText = "position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;z-index:99999;box-shadow:0 8px 24px rgba(0,0,0,0.25);transition:opacity 0.2s;";
+        document.body.appendChild(toast);
     }
     toast.textContent = message;
     toast.classList.add("show");
+    toast.style.opacity = "1";
+    toast.style.display = "block";
 
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
         toast.classList.remove("show");
+        toast.style.opacity = "0";
+        toast.style.display = "none";
     }, 2800);
 }
 
@@ -375,14 +382,20 @@ async function api(url, options = {}) {
 /* PAGE NAVIGATION */
 
 function showPage(page) {
+    if (!page) return;
+
     document.querySelectorAll(".page").forEach(section => {
         section.classList.add("hidden");
+        section.style.display = "none";
     });
 
     const target = $(page + "-page");
-    if (target) target.classList.remove("hidden");
+    if (target) {
+        target.classList.remove("hidden");
+        target.style.display = "block";
+    }
 
-    document.querySelectorAll(".nav-item").forEach(button => {
+    document.querySelectorAll(".nav-item, [data-page]").forEach(button => {
         button.classList.toggle("active", button.dataset.page === page);
     });
 
@@ -786,22 +799,75 @@ function renderCategoryReport(categories) {
     `).join("");
 }
 
-/* TRANSACTION MODAL */
+/* TRANSACTION MODAL (WITH AUTO-FALLBACK) */
+
+function ensureTransactionModal() {
+    let modal = $("transaction-modal");
+    if (modal) return modal;
+
+    modal = document.createElement("div");
+    modal.id = "transaction-modal";
+    modal.className = "modal";
+    modal.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,0.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:9999;";
+    modal.innerHTML = `
+        <div class="modal-card" style="background:var(--surface,#fff);color:var(--text,#0f172a);width:100%;max-width:440px;border-radius:18px;padding:22px;box-shadow:0 20px 45px rgba(0,0,0,0.3);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                <h2 id="modal-title" style="margin:0;font-size:1.2rem;">Add Transaction</h2>
+                <button type="button" id="close-modal" style="background:none;border:none;font-size:1.3rem;cursor:pointer;color:inherit;">✕</button>
+            </div>
+            <form id="transaction-form" style="display:flex;flex-direction:column;gap:12px;">
+                <input type="hidden" id="edit-id">
+                <label>Type
+                    <select id="type" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;margin-top:4px;">
+                        <option value="Income">Income</option>
+                        <option value="Expense" selected>Expense</option>
+                    </select>
+                </label>
+                <label>Amount (₹)
+                    <input type="number" id="amount" min="0.01" step="0.01" required placeholder="0.00" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;margin-top:4px;">
+                </label>
+                <label>Category
+                    <input type="text" id="category" required placeholder="Food, Salary, Rent, Travel..." style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;margin-top:4px;">
+                </label>
+                <label>Description
+                    <input type="text" id="description" placeholder="Optional note" style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;margin-top:4px;">
+                </label>
+                <label>Date
+                    <input type="date" id="date" required style="width:100%;padding:10px;border-radius:10px;border:1px solid #cbd5e1;margin-top:4px;">
+                </label>
+                <button type="submit" class="primary-btn" style="padding:12px;border-radius:10px;border:none;background:#4f46e5;color:#fff;font-weight:700;cursor:pointer;">Save Transaction</button>
+            </form>
+        </div>
+    `;
+    document.body.appendChild(modal);
+    return modal;
+}
 
 function openModal(transaction = null) {
+    const modal = ensureTransactionModal();
+
     if ($("transaction-form")) $("transaction-form").reset();
     if ($("edit-id")) $("edit-id").value = transaction ? transaction.id : "";
     if ($("modal-title")) $("modal-title").textContent = transaction ? "Edit Transaction" : "Add Transaction";
-    if ($("type")) $("type").value = transaction ? transaction.type : "Income";
+    if ($("type")) $("type").value = transaction ? transaction.type : "Expense";
     if ($("amount")) $("amount").value = transaction ? transaction.amount : "";
     if ($("category")) $("category").value = transaction ? transaction.category : "";
     if ($("description")) $("description").value = transaction ? transaction.description : "";
     if ($("date")) $("date").value = transaction ? transaction.date : new Date().toISOString().slice(0, 10);
-    if ($("transaction-modal")) $("transaction-modal").classList.remove("hidden");
+
+    modal.classList.remove("hidden");
+    modal.style.display = "flex";
+    modal.style.opacity = "1";
+    modal.style.visibility = "visible";
+    modal.style.pointerEvents = "auto";
 }
 
 function closeModal() {
-    if ($("transaction-modal")) $("transaction-modal").classList.add("hidden");
+    const modal = $("transaction-modal");
+    if (modal) {
+        modal.classList.add("hidden");
+        modal.style.display = "none";
+    }
 }
 
 /* PROFILE & LOGOUT */
@@ -846,7 +912,11 @@ function injectLogoutButtons() {
 async function logoutUser() {
     try {
         await getSupabase().auth.signOut();
-        if ($("profile-modal")) $("profile-modal").classList.add("hidden");
+        const pm = $("profile-modal");
+        if (pm) {
+            pm.classList.add("hidden");
+            pm.style.display = "none";
+        }
         handleLoggedOutUser();
         notify("Logged out successfully.");
     } catch (error) {
@@ -879,6 +949,7 @@ async function handleLoggedInUser(user) {
     if (authScreen) {
         authScreen.classList.add("hidden");
         authScreen.style.display = "none";
+        authScreen.style.pointerEvents = "none";
     }
 
     updateProfileDisplay(user);
@@ -890,7 +961,8 @@ function handleLoggedOutUser() {
     const authScreen = $("auth-screen");
     if (authScreen) {
         authScreen.classList.remove("hidden");
-        authScreen.style.display = "";
+        authScreen.style.display = "flex";
+        authScreen.style.pointerEvents = "auto";
     }
     transactions = [];
     dashboard = {};
@@ -951,89 +1023,186 @@ async function handleInstallApp() {
         return;
     }
 
-    if ($("install-guide-modal")) $("install-guide-modal").classList.remove("hidden");
-    else showToast("Open browser menu (⋮) → 'Install app' / 'Add to Home screen'");
+    const guide = $("install-guide-modal");
+    if (guide) {
+        guide.classList.remove("hidden");
+        guide.style.display = "flex";
+    } else {
+        showToast("Open browser menu (⋮) → 'Install app' / 'Add to Home screen'");
+    }
 }
 
-/* BIND ALL EVENTS & INITIALIZE */
+/* GLOBAL DELEGATED CLICK & SUBMIT HANDLERS */
 
-function bindEvents() {
-    injectLogoutButtons();
-
-    on("open-add", "click", () => openModal());
-    on("close-modal", "click", closeModal);
-    on("transaction-modal", "click", event => {
-        if (event.target === $("transaction-modal")) closeModal();
-    });
-
-    // PROFILE MODAL
-    on("open-profile", "click", () => {
-        updateProfileDisplay(currentUser);
-        $("profile-modal")?.classList.remove("hidden");
-    });
-    on("close-profile", "click", () => $("profile-modal")?.classList.add("hidden"));
-    on("profile-modal", "click", event => {
-        if (event.target === $("profile-modal")) $("profile-modal").classList.add("hidden");
-    });
-    on("profile-form", "submit", async event => {
+document.addEventListener("click", async event => {
+    // 1. Open Add Transaction Modal
+    if (event.target.closest("#open-add, [data-open-modal]")) {
         event.preventDefault();
-        const fullName = ($("profile-name")?.value || "").trim();
-        const email = ($("profile-email")?.value || "").trim();
-        try {
-            const sb = getSupabase();
-            const payload = { data: { full_name: fullName } };
-            if (email && currentUser && email !== currentUser.email) {
-                payload.email = email;
-            }
-            const { data, error } = await sb.auth.updateUser(payload);
-            if (error) throw error;
-            if (data?.user) {
-                currentUser = data.user;
-                updateProfileDisplay(currentUser);
-            }
-            $("profile-modal")?.classList.add("hidden");
-            notify("Profile updated!");
-        } catch (error) {
-            notify("Profile error: " + error.message);
+        openModal();
+        return;
+    }
+
+    // 2. Close Transaction Modal
+    if (event.target.closest("#close-modal") || event.target === $("transaction-modal")) {
+        closeModal();
+        return;
+    }
+
+    // 3. Page Navigation Tabs
+    const navBtn = event.target.closest(".nav-item, [data-page], [data-goto]");
+    if (navBtn) {
+        const targetPage = navBtn.dataset.page || navBtn.dataset.goto;
+        if (targetPage) {
+            event.preventDefault();
+            showPage(targetPage);
+            return;
         }
-    });
+    }
 
-    document.querySelectorAll(".nav-item").forEach(button => {
-        button.addEventListener("click", () => showPage(button.dataset.page));
-    });
+    // 4. Open / Close Profile Modal
+    if (event.target.closest("#open-profile")) {
+        updateProfileDisplay(currentUser);
+        const pm = $("profile-modal");
+        if (pm) {
+            pm.classList.remove("hidden");
+            pm.style.display = "flex";
+            pm.style.opacity = "1";
+            pm.style.visibility = "visible";
+        }
+        return;
+    }
 
-    document.querySelectorAll("[data-goto]").forEach(button => {
-        button.addEventListener("click", () => showPage(button.dataset.goto));
-    });
+    if (event.target.closest("#close-profile") || event.target === $("profile-modal")) {
+        const pm = $("profile-modal");
+        if (pm) {
+            pm.classList.add("hidden");
+            pm.style.display = "none";
+        }
+        return;
+    }
 
-    ["download-exe-btn", "download-exe-btn-2"].forEach(id => {
-        on(id, "click", () => showToast("Downloading FinTrack-Windows.zip..."));
-    });
+    // 5. Close Install Guide Modal
+    if (event.target.closest("#close-install-guide, #ok-install-guide") || event.target === $("install-guide-modal")) {
+        const gm = $("install-guide-modal");
+        if (gm) {
+            gm.classList.add("hidden");
+            gm.style.display = "none";
+        }
+        return;
+    }
 
-    ["install-pwa-btn", "install-pwa-btn-2", "auth-install-btn", "topbar-install-btn"].forEach(id => {
-        on(id, "click", handleInstallApp);
-    });
+    // 6. Install PWA Buttons
+    if (event.target.closest("#install-pwa-btn, #install-pwa-btn-2, #auth-install-btn, #topbar-install-btn")) {
+        handleInstallApp();
+        return;
+    }
 
-    on("close-install-guide", "click", () => $("install-guide-modal")?.classList.add("hidden"));
-    on("ok-install-guide", "click", () => $("install-guide-modal")?.classList.add("hidden"));
-    on("install-guide-modal", "click", event => {
-        if (event.target === $("install-guide-modal")) $("install-guide-modal").classList.add("hidden");
-    });
+    // 7. Download Exe Buttons
+    if (event.target.closest("#download-exe-btn, #download-exe-btn-2")) {
+        showToast("Downloading FinTrack-Windows.zip...");
+        return;
+    }
 
-    on("search", "input", renderTransactions);
-    on("filter-type", "change", renderTransactions);
-    on("filter-category", "change", renderTransactions);
-    on("reset-filters", "click", () => {
+    // 8. Edit / Delete Transaction
+    const editBtn = event.target.closest("[data-edit]");
+    if (editBtn) {
+        const transaction = transactions.find(t => String(t.id) === String(editBtn.dataset.edit));
+        if (transaction) openModal(transaction);
+        return;
+    }
+
+    const deleteBtn = event.target.closest("[data-delete]");
+    if (deleteBtn) {
+        if (!confirm("Delete this transaction?")) return;
+        try {
+            await api(`/transactions/${encodeURIComponent(deleteBtn.dataset.delete)}`, { method: "DELETE" });
+            notify("Transaction deleted!");
+            await refreshData();
+        } catch (error) {
+            notify("Delete error: " + error.message);
+        }
+        return;
+    }
+
+    // 9. Save Budget Button
+    if (event.target.closest("#save-budget")) {
+        await saveBudgetHandler(event);
+        return;
+    }
+
+    // 10. Save Savings Goal
+    if (event.target.closest("#save-savings-goal")) {
+        const goal = Number($("savings-goal-input")?.value);
+        if (!Number.isFinite(goal) || goal < 0) {
+            notify("Please enter a valid savings goal.");
+            return;
+        }
+        localStorage.setItem("fintrack-savings-goal", String(goal));
+        renderSavingsGoal();
+        notify("Savings goal updated!");
+        return;
+    }
+
+    // 11. Generate Report
+    if (event.target.closest("#generate-report")) {
+        await generateReport();
+        return;
+    }
+
+    // 12. Reset Filters
+    if (event.target.closest("#reset-filters")) {
         if ($("search")) $("search").value = "";
         if ($("filter-type")) $("filter-type").value = "all";
         if ($("filter-category")) $("filter-category").value = "all";
         renderTransactions();
-    });
+        return;
+    }
 
-    on("generate-report", "click", generateReport);
+    // 13. Theme Toggle
+    if (event.target.closest("#theme-toggle")) {
+        const isDark = document.body.classList.toggle("dark");
+        localStorage.setItem("fintrack-theme", isDark ? "dark" : "light");
+        if ($("theme-toggle")) {
+            $("theme-toggle").textContent = isDark ? "☀️ Light Mode" : "🌙 Dark Mode";
+        }
+        return;
+    }
 
-    // ADD / UPDATE TRANSACTION
-    on("transaction-form", "submit", async event => {
+    // 14. Export CSV
+    if (event.target.closest("#export-csv")) {
+        if (!transactions.length) {
+            notify("No transactions to export.");
+            return;
+        }
+        const headers = ["Date", "Type", "Category", "Description", "Amount"];
+        const rows = transactions.map(t => [
+            t.date,
+            t.type,
+            `"${String(t.category || "").replace(/"/g, '""')}"`,
+            `"${String(t.description || "").replace(/"/g, '""')}"`,
+            t.amount
+        ]);
+        const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+        link.download = `FinTrack-${getCurrentMonth()}.csv`;
+        link.click();
+        notify("CSV exported!");
+        return;
+    }
+
+    // 15. Auth Toggle (Login <-> Sign Up)
+    if (event.target.closest("#auth-toggle")) {
+        isSignUpMode = !isSignUpMode;
+        updateAuthUI();
+    }
+});
+
+/* GLOBAL DELEGATED FORM SUBMISSIONS */
+
+document.addEventListener("submit", async event => {
+    // 1. Add / Update Transaction Form
+    if (event.target.id === "transaction-form") {
         event.preventDefault();
         const id = ($("edit-id")?.value || "").trim();
         const payload = {
@@ -1062,90 +1231,46 @@ function bindEvents() {
         } catch (error) {
             notify("Error: " + error.message);
         }
-    });
-
-    // EDIT / DELETE TRANSACTION
-    on("transaction-list", "click", async event => {
-        const editBtn = event.target.closest("[data-edit]");
-        const deleteBtn = event.target.closest("[data-delete]");
-
-        if (editBtn) {
-            const transaction = transactions.find(t => String(t.id) === String(editBtn.dataset.edit));
-            if (transaction) openModal(transaction);
-            return;
-        }
-
-        if (deleteBtn) {
-            if (!confirm("Delete this transaction?")) return;
-            try {
-                await api(`/transactions/${encodeURIComponent(deleteBtn.dataset.delete)}`, { method: "DELETE" });
-                notify("Transaction deleted!");
-                await refreshData();
-            } catch (error) {
-                notify("Delete error: " + error.message);
-            }
-        }
-    });
-
-    // BUDGET
-    on("budget-form", "submit", saveBudgetHandler);
-    on("save-budget", "click", saveBudgetHandler);
-
-    // SAVINGS GOAL
-    on("save-savings-goal", "click", () => {
-        const goal = Number($("savings-goal-input")?.value);
-        if (!Number.isFinite(goal) || goal < 0) {
-            notify("Please enter a valid savings goal.");
-            return;
-        }
-        localStorage.setItem("fintrack-savings-goal", String(goal));
-        renderSavingsGoal();
-        notify("Savings goal updated!");
-    });
-
-    // THEME TOGGLE
-    if ($("theme-toggle")) {
-        if (localStorage.getItem("fintrack-theme") === "dark") {
-            document.body.classList.add("dark");
-            $("theme-toggle").textContent = "☀️ Light Mode";
-        }
-        on("theme-toggle", "click", () => {
-            const isDark = document.body.classList.toggle("dark");
-            localStorage.setItem("fintrack-theme", isDark ? "dark" : "light");
-            $("theme-toggle").textContent = isDark ? "☀️ Light Mode" : "🌙 Dark Mode";
-        });
+        return;
     }
 
-    // EXPORT CSV
-    on("export-csv", "click", () => {
-        if (!transactions.length) {
-            notify("No transactions to export.");
-            return;
+    // 2. Budget Form
+    if (event.target.id === "budget-form") {
+        await saveBudgetHandler(event);
+        return;
+    }
+
+    // 3. Profile Form
+    if (event.target.id === "profile-form") {
+        event.preventDefault();
+        const fullName = ($("profile-name")?.value || "").trim();
+        const email = ($("profile-email")?.value || "").trim();
+        try {
+            const sb = getSupabase();
+            const payload = { data: { full_name: fullName } };
+            if (email && currentUser && email !== currentUser.email) {
+                payload.email = email;
+            }
+            const { data, error } = await sb.auth.updateUser(payload);
+            if (error) throw error;
+            if (data?.user) {
+                currentUser = data.user;
+                updateProfileDisplay(currentUser);
+            }
+            const pm = $("profile-modal");
+            if (pm) {
+                pm.classList.add("hidden");
+                pm.style.display = "none";
+            }
+            notify("Profile updated!");
+        } catch (error) {
+            notify("Profile error: " + error.message);
         }
-        const headers = ["Date", "Type", "Category", "Description", "Amount"];
-        const rows = transactions.map(t => [
-            t.date,
-            t.type,
-            `"${String(t.category || "").replace(/"/g, '""')}"`,
-            `"${String(t.description || "").replace(/"/g, '""')}"`,
-            t.amount
-        ]);
-        const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-        link.download = `FinTrack-${getCurrentMonth()}.csv`;
-        link.click();
-        notify("CSV exported!");
-    });
+        return;
+    }
 
-    // AUTH TOGGLE
-    on("auth-toggle", "click", () => {
-        isSignUpMode = !isSignUpMode;
-        updateAuthUI();
-    });
-
-    // AUTH FORM SUBMIT
-    on("auth-form", "submit", async event => {
+    // 4. Auth Form (Login / Sign Up)
+    if (event.target.id === "auth-form") {
         event.preventDefault();
         const email = ($("auth-email")?.value || "").trim();
         const password = $("auth-password")?.value || "";
@@ -1177,11 +1302,22 @@ function bindEvents() {
         } finally {
             if (submitBtn) submitBtn.disabled = false;
         }
-    });
-}
+    }
+});
+
+/* INITIALIZE APP */
 
 async function initApp() {
-    bindEvents();
+    injectLogoutButtons();
+
+    on("search", "input", renderTransactions);
+    on("filter-type", "change", renderTransactions);
+    on("filter-category", "change", renderTransactions);
+
+    if ($("theme-toggle") && localStorage.getItem("fintrack-theme") === "dark") {
+        document.body.classList.add("dark");
+        $("theme-toggle").textContent = "☀️ Light Mode";
+    }
 
     const now = new Date();
     if ($("report-month")) $("report-month").value = String(now.getMonth() + 1);
