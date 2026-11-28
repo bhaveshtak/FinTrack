@@ -1136,9 +1136,14 @@ td.expense {
         flex-wrap: nowrap;
     }
 
-    .header-actions #open-add,
-    .header-actions #topbar-install-btn {
+   .header-actions #open-add {
         display: none;
+    }
+
+    .header-actions #topbar-install-btn {
+        display: inline-flex;
+        padding: 8px 10px;
+        font-size: 0.74rem;
     }
 
     .header-actions .btn-secondary {
