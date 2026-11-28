@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>FinTrack | Personal Finance Manager</title>
-    <meta name="theme-color" content="#5869df">
+    <meta name="theme-color" content="#4f46e5">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,970 +12,215 @@
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
     <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
+    <!-- AUTH SCREEN -->
     <div id="auth-screen" class="auth-screen">
-    <div class="auth-card">
-        <h1 class="brand-heading"><img src="./icons/icon-192.png" alt="FinTrack Logo" class="brand-logo-img"> FinTrack</h1>
-        <p id="auth-subtitle">Login to manage your finances</p>
+        <div class="auth-card">
+            <h1 class="brand-heading">
+                <img src="./icons/icon-192.png" alt="FinTrack Logo" class="brand-logo-img">
+                FinTrack
+            </h1>
+            <p id="auth-subtitle">Login to manage your finances</p>
 
-        <form id="auth-form">
-            <div id="name-field" class="hidden">
-                <label>Full Name</label>
-                <input type="text" id="auth-name" placeholder="Enter your name">
-            </div>
+            <form id="auth-form">
+                <div id="name-field" class="hidden">
+                    <label>Full Name</label>
+                    <input type="text" id="auth-name" placeholder="Enter your name">
+                </div>
 
-            <label>Email</label>
-            <input type="email" id="auth-email" required placeholder="Enter email">
+                <label>Email</label>
+                <input type="email" id="auth-email" required placeholder="Enter email">
 
-            <label>Password</label>
-            <input type="password" id="auth-password" required
-                   minlength="6" placeholder="Minimum 6 characters">
+                <label>Password</label>
+                <input type="password" id="auth-password" required minlength="6" placeholder="Minimum 6 characters">
 
-            <button type="submit" id="auth-submit">Login</button>
-        </form>
+                <button type="submit" id="auth-submit">Login</button>
+            </form>
 
-        <p id="auth-message"></p>
+            <p id="auth-message"></p>
 
-        <p class="auth-switch">
-            <span id="auth-switch-text">Don't have an account?</span>
-            <button type="button" id="auth-toggle">Sign Up</button>
-        </p>
+            <p class="auth-switch">
+                <span id="auth-switch-text">Don't have an account?</span>
+                <button type="button" id="auth-toggle">Sign Up</button>
+            </p>
 
-        <button type="button" id="auth-install-btn" class="btn-secondary auth-install-btn">
-            📱 Install FinTrack App (Android / iPhone)
-        </button>
+            <button type="button" id="auth-install-btn" class="btn-secondary auth-install-btn">
+                📱 Install FinTrack App (Android / iPhone)
+            </button>
+        </div>
     </div>
-</div>
 
-<div class="app">
+    <div class="app">
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
-
-        <div class="logo"><img src="./icons/icon-192.png" alt="FinTrack Logo" class="sidebar-logo-img"> FinTrack</div>
-
-        <h3>WORKSPACE</h3>
-
-        <nav>
-            <button class="nav-item active" data-page="dashboard">
-                ▦ Dashboard
-            </button>
-
-            <button class="nav-item" data-page="transactions">
-                ⇄ Transactions
-            </button>
-
-            <button class="nav-item" data-page="budget">
-                ◎ Budget
-            </button>
-
-            <button class="nav-item" data-page="reports">
-                ▥ Reports
-            </button>
-
-            <button class="nav-item" data-page="download">
-                ⬇ Download App
-            </button>
-        </nav>
-
-       <div class="sidebar-footer">
-    <strong id="profile-avatar">FT</strong>
-    <p id="sidebar-profile-name">Personal Account</p>
-    <small id="sidebar-profile-email">Finance Manager</small>
-
-    <button class="btn-secondary" id="open-profile">
-        ⚙ Profile Settings
-    </button>
-</div>
-
-    </aside>
-
-
-    <!-- MAIN CONTENT -->
-    <main class="main-content">
-
-        <!-- TOP HEADER -->
-        <header class="topbar">
-
-            <div>
-                <p class="section-label">PERSONAL FINANCE</p>
-                <h1 id="page-title">Dashboard</h1>
+        <!-- DESKTOP SIDEBAR -->
+        <aside class="sidebar">
+            <div class="logo">
+                <img src="./icons/icon-192.png" alt="FinTrack Logo" class="sidebar-logo-img">
+                FinTrack
             </div>
-            <button class="btn-secondary" id="theme-toggle">
-    🌙 Dark Mode
-</button>
 
-           <div class="header-actions">
-    <button class="btn-secondary" id="topbar-install-btn">
-        📱 Install App
-    </button>
+            <h3>WORKSPACE</h3>
 
-    <button class="btn-secondary" id="export-csv">
-        ↓ Export CSV
-    </button>
+            <nav>
+                <button class="nav-item active" data-page="dashboard">▦ Dashboard</button>
+                <button class="nav-item" data-page="transactions">⇄ Transactions</button>
+                <button class="nav-item" data-page="budget">◎ Budget</button>
+                <button class="nav-item" data-page="reports">▥ Reports</button>
+                <button class="nav-item" data-page="download">⬇ Download App</button>
+            </nav>
 
-    <button class="primary-btn" id="open-add">
-        + Add Transaction
-    </button>
-</div>
+            <div class="sidebar-footer">
+                <strong id="profile-avatar">FT</strong>
+                <p id="sidebar-profile-name">Personal Account</p>
+                <small id="sidebar-profile-email">Finance Manager</small>
 
-        </header>
+                <button class="btn-secondary" id="open-profile">
+                    ⚙ Profile Settings
+                </button>
+            </div>
+        </aside>
 
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
 
-        <!-- DASHBOARD PAGE -->
-        <section id="dashboard-page" class="page">
-
-            <div class="welcome-card">
-
+            <!-- TOP HEADER -->
+            <header class="topbar">
                 <div>
-                    <h2>Welcome to FinTrack 👋</h2>
-                    <p>Here's your financial overview.</p>
+                    <p class="section-label">PERSONAL FINANCE</p>
+                    <h1 id="page-title">Dashboard</h1>
                 </div>
 
-                <span>● Synced with Supabase Cloud</span>
+                <div class="header-actions">
+                    <button class="btn-secondary" id="theme-toggle">🌙 Dark Mode</button>
+                    <button class="btn-secondary" id="topbar-install-btn">📱 Install App</button>
+                    <button class="btn-secondary" id="export-csv">↓ Export CSV</button>
+                    <button class="primary-btn" id="open-add">+ Add Transaction</button>
+                </div>
+            </header>
 
-            </div>
+            <!-- DASHBOARD PAGE -->
+            <section id="dashboard-page" class="page">
 
-
-            <!-- STATISTICS -->
-            <div class="stats-grid">
-
-                <article class="stat-card income">
-                    <p>Total Income</p>
-                    <h2 id="total-income">₹0.00</h2>
-                    <small>All recorded income</small>
-                </article>
-
-                <article class="stat-card expense">
-                    <p>Total Expenses</p>
-                    <h2 id="total-expense">₹0.00</h2>
-                    <small>All recorded expenses</small>
-                </article>
-
-                <article class="stat-card balance">
-                    <p>Current Balance</p>
-                    <h2 id="balance">₹0.00</h2>
-                    <small>Income minus expenses</small>
-                </article>
-
-                <article class="stat-card">
-                    <p>Savings Rate</p>
-                    <h2 id="savings-rate">0%</h2>
-                    <small>Based on total income</small>
-                </article>
-
-            </div>
-<!-- DASHBOARD CHARTS -->
-<div class="dashboard-charts">
-
-    <!-- INCOME VS EXPENSE -->
-    <div class="content-card dashboard-chart-card">
-        <div class="card-header">
-            <div>
-                <h2>Income vs Expenses</h2>
-                <p>Monthly financial comparison</p>
-            </div>
-        </div>
-
-        <div id="monthly-chart" class="monthly-chart">
-            Loading chart...
-        </div>
-    </div>
-
-    <!-- CATEGORY EXPENSES -->
-    <div class="content-card dashboard-chart-card">
-        <div class="card-header">
-            <div>
-                <h2>Expense Categories</h2>
-                <p>Where your money goes</p>
-            </div>
-        </div>
-
-        <div id="dashboard-category-chart" class="dashboard-category-chart">
-            Loading chart...
-        </div>
-    </div>
-
-</div>
-
-<!-- MONTHLY FINANCIAL INSIGHTS -->
-<div class="content-card monthly-insights">
-
-    <div class="card-header">
-        <div>
-            <h2>Monthly Financial Insights</h2>
-            <p>Your financial performance this month</p>
-        </div>
-        <span id="insight-status" class="insight-status">
-            Loading...
-        </span>
-    </div>
-
-    <div class="insights-grid">
-
-        <div class="insight-item">
-            <p>Monthly Income</p>
-            <h2 id="insight-income">₹0.00</h2>
-        </div>
-
-        <div class="insight-item">
-            <p>Monthly Expenses</p>
-            <h2 id="insight-expense">₹0.00</h2>
-        </div>
-
-        <div class="insight-item">
-            <p>Monthly Savings</p>
-            <h2 id="insight-savings">₹0.00</h2>
-        </div>
-
-        <div class="insight-item">
-            <p>Spending Rate</p>
-            <h2 id="insight-spending-rate">0%</h2>
-        </div>
-
-    </div>
-
-    <p id="insight-message" class="insight-message">
-        Your monthly financial insights will appear here.
-    </p>
-
-</div>
-
-<!-- MONTHLY SAVINGS GOAL -->
-<div class="content-card savings-goal-card">
-
-    <div class="card-header">
-        <div>
-            <h2>Monthly Savings Goal 🎯</h2>
-            <p>Set a target and track your savings progress</p>
-        </div>
-    </div>
-
-    <div class="savings-goal-input">
-        <div class="form-group">
-            <label for="savings-goal-input">Monthly Savings Target (₹)</label>
-            <input
-                type="number"
-                id="savings-goal-input"
-                min="1"
-                step="0.01"
-                placeholder="Enter your savings target"
-            >
-        </div>
-
-        <button class="primary-btn" id="save-savings-goal">
-            Save Goal
-        </button>
-    </div>
-
-    <div class="savings-goal-details">
-        <div>
-            <p>Current Savings</p>
-            <h2 id="current-savings">₹0.00</h2>
-        </div>
-
-        <div>
-            <p>Target Amount</p>
-            <h2 id="target-savings">₹0.00</h2>
-        </div>
-
-        <div>
-            <p>Remaining</p>
-            <h2 id="remaining-savings">₹0.00</h2>
-        </div>
-    </div>
-
-    <div class="savings-progress-section">
-        <div class="savings-progress-header">
-            <strong>Goal Progress</strong>
-            <strong id="savings-goal-percentage">0%</strong>
-        </div>
-
-        <div class="savings-progress-track">
-            <div id="savings-progress-fill"></div>
-        </div>
-
-        <p id="savings-goal-message">
-            Set your monthly savings goal to get started.
-        </p>
-    </div>
-
-</div>
-
-
-            <!-- RECENT TRANSACTIONS -->
-            <div class="content-card">
-
-                <div class="card-header">
-
+                <div class="welcome-card">
                     <div>
-                        <h2>Recent Transactions</h2>
-                        <p>Your latest financial activity</p>
+                        <h2>Welcome to FinTrack 👋</h2>
+                        <p>Here's your financial overview.</p>
                     </div>
-
-                    <button class="btn-secondary" data-goto="transactions">
-                        View All →
-                    </button>
-
+                    <span>● Synced with Supabase Cloud</span>
                 </div>
 
-                <div class="table-container">
+                <!-- STATISTICS -->
+                <div class="stats-grid">
+                    <article class="stat-card income">
+                        <p>Total Income</p>
+                        <h2 id="total-income">₹0.00</h2>
+                        <small>All recorded income</small>
+                    </article>
 
-                    <table>
-
-                        <thead>
-                            <tr>
-                                <th>Transaction</th>
-                                <th>Category</th>
-                                <th>Date</th>
-                                <th>Amount</th>
-                                <th>Type</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="recent-list"></tbody>
-
-                    </table>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-
-
-        <!-- TRANSACTIONS PAGE -->
-       
-<!-- TRANSACTIONS PAGE -->
-<section id="transactions-page" class="page hidden">
-
-    <div class="content-card">
-
-        <div class="card-header">
-            <div>
-                <h2>All Transactions</h2>
-                <p>Manage your income and expenses</p>
-            </div>
-
-            <input
-                id="search"
-                class="search-box"
-                type="text"
-                placeholder="Search transactions..."
-            >
-        </div>
-
-        <!-- TRANSACTION FILTERS -->
-        <div class="transaction-filters">
-
-            <select id="filter-type">
-                <option value="all">All Transactions</option>
-                <option value="1">Income Only</option>
-                <option value="2">Expense Only</option>
-            </select>
-
-            <select id="filter-category">
-                <option value="all">All Categories</option>
-            </select>
-
-            <button class="btn-secondary" id="reset-filters">
-                Reset Filters
-            </button>
-
-        </div>
-
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Transaction</th>
-                        <th>Category</th>
-                        <th>Date</th>
-                        <th>Amount</th>
-                        <th>Type</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-
-                <tbody id="transaction-list"></tbody>
-            </table>
-        </div>
-
-    </div>
-
-</section>
-
-
-        <!-- BUDGET PAGE -->
-        <section id="budget-page" class="page hidden">
-
-            <div class="content-card budget-card">
-
-                <h2>Monthly Budget</h2>
-                <p>Set your monthly expense limit.</p>
-
-                <div class="form-group">
-
-                    <label for="budget-input">
-                        Budget Amount (₹)
-                    </label>
-
-                    <input
-                        id="budget-input"
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        placeholder="Enter your budget"
-                    >
-
-                </div>
-
-                <button class="primary-btn" id="save-budget">
-                    Save Budget
-                </button>
-
-
-                <div class="budget-summary">
-
-                    <div>
-                        <p>Monthly Budget</p>
-                        <h2 id="budget-total">₹0.00</h2>
-                    </div>
-
-                    <div>
+                    <article class="stat-card expense">
                         <p>Total Expenses</p>
-                        <h2 id="budget-spent">₹0.00</h2>
-                    </div>
+                        <h2 id="total-expense">₹0.00</h2>
+                        <small>All recorded expenses</small>
+                    </article>
 
-                    <div>
-                        <p>Remaining</p>
-                        <h2 id="budget-remaining">₹0.00</h2>
-                    </div>
+                    <article class="stat-card balance">
+                        <p>Current Balance</p>
+                        <h2 id="balance">₹0.00</h2>
+                        <small>Income minus expenses</small>
+                    </article>
 
+                    <article class="stat-card">
+                        <p>Savings Rate</p>
+                        <h2 id="savings-rate">0%</h2>
+                        <small>Based on total income</small>
+                    </article>
                 </div>
 
-                <!-- BUDGET PROGRESS -->
-                <div class="budget-progress-section">
-
-                    <div class="budget-progress-header">
-                        <h3>Monthly Budget Usage</h3>
-                        <strong id="budget-percentage">0%</strong>
+                <!-- DASHBOARD CHARTS -->
+                <div class="dashboard-charts">
+                    <div class="content-card dashboard-chart-card">
+                        <div class="card-header">
+                            <div>
+                                <h2>Income vs Expenses</h2>
+                                <p>Monthly financial comparison</p>
+                            </div>
+                        </div>
+                        <div id="monthly-chart" class="monthly-chart">Loading chart...</div>
                     </div>
 
-                    <div class="budget-progress-track">
-                        <div id="budget-progress-fill"
-                             class="budget-progress-fill">
+                    <div class="content-card dashboard-chart-card">
+                        <div class="card-header">
+                            <div>
+                                <h2>Expense Categories</h2>
+                                <p>Where your money goes</p>
+                            </div>
+                        </div>
+                        <div id="dashboard-category-chart" class="dashboard-category-chart">Loading chart...</div>
+                    </div>
+                </div>
+
+                <!-- MONTHLY FINANCIAL INSIGHTS -->
+                <div class="content-card monthly-insights">
+                    <div class="card-header">
+                        <div>
+                            <h2>Monthly Financial Insights</h2>
+                            <p>Your financial performance this month</p>
+                        </div>
+                        <span id="insight-status" class="insight-status">Loading...</span>
+                    </div>
+
+                    <div class="insights-grid">
+                        <div class="insight-item">
+                            <p>Monthly Income</p>
+                            <h2 id="insight-income">₹0.00</h2>
+                        </div>
+                        <div class="insight-item">
+                            <p>Monthly Expenses</p>
+                            <h2 id="insight-expense">₹0.00</h2>
+                        </div>
+                        <div class="insight-item">
+                            <p>Monthly Savings</p>
+                            <h2 id="insight-savings">₹0.00</h2>
+                        </div>
+                        <div class="insight-item">
+                            <p>Spending Rate</p>
+                            <h2 id="insight-spending-rate">0%</h2>
                         </div>
                     </div>
 
-                    <p id="budget-status">
-                        Start tracking your monthly expenses.
-                    </p>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- REPORTS PAGE -->
-        <section id="reports-page" class="page hidden">
-
-            <div class="content-card">
-
-                <h2>Financial Reports</h2>
-                <p>Analyze your monthly financial performance.</p>
-
-                <div class="report-filters">
-
-                    <div>
-                        <label for="report-month">Select Month</label>
-
-                        <select id="report-month">
-                            <option value="1">January</option>
-                            <option value="2">February</option>
-                            <option value="3">March</option>
-                            <option value="4">April</option>
-                            <option value="5">May</option>
-                            <option value="6">June</option>
-                            <option value="7">July</option>
-                            <option value="8">August</option>
-                            <option value="9">September</option>
-                            <option value="10">October</option>
-                            <option value="11">November</option>
-                            <option value="12">December</option>
-                        </select>
-                    </div>
-
-
-                    <div>
-                        <label for="report-year">Select Year</label>
-
-                        <input
-                            type="number"
-                            id="report-year"
-                            min="2000"
-                            max="2100"
-                            placeholder="Enter year"
-                        >
-                    </div>
-
-
-                    <button class="primary-btn" id="generate-report">
-                        Generate Report
-                    </button>
-
-                </div>
-
-            </div>
-
-
-            <!-- REPORT STATISTICS -->
-            <div class="report-stats">
-
-                <article class="stat-card income">
-                    <p>Total Income</p>
-                    <h2 id="report-income">₹0.00</h2>
-                </article>
-
-                <article class="stat-card expense">
-                    <p>Total Expenses</p>
-                    <h2 id="report-expense">₹0.00</h2>
-                </article>
-
-                <article class="stat-card balance">
-                    <p>Net Balance</p>
-                    <h2 id="report-balance">₹0.00</h2>
-                </article>
-
-                <article class="stat-card">
-                    <p>Transactions</p>
-                    <h2 id="report-count">0</h2>
-                </article>
-
-            </div>
-
-
-            <!-- CATEGORY CHART -->
-            <div class="content-card">
-
-                <h2>Category-wise Expenses</h2>
-
-                <p>See where your money is being spent.</p>
-
-                <div
-                    id="category-chart"
-                    class="category-chart"
-                >
-                    <div class="empty-state">
-                        Generate a report to view category expenses.
-                    </div>
-                </div>
-
-            </div>
-
-
-            <!-- CATEGORY TABLE -->
-            <div class="content-card">
-
-                <h2>Expense Breakdown</h2>
-
-                <div class="table-container">
-
-                    <table>
-
-                        <thead>
-                            <tr>
-                                <th>Category</th>
-                                <th>Amount</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="category-list"></tbody>
-
-                    </table>
-
-                </div>
-
-            </div>
-
-        </section>
-
-        <!-- DOWNLOAD APP PAGE -->
-        <section id="download-page" class="page hidden">
-
-            <!-- Hero Banner -->
-            <div class="download-hero">
-                <div class="download-hero-text">
-                    <p class="section-label">MOBILE &amp; DESKTOP APP</p>
-                    <h1>Install FinTrack App</h1>
-                    <p class="download-hero-sub">
-                        Install FinTrack directly on your <strong>Android, iPhone, or PC</strong>.<br>
-                        Appears on your Home Screen with its own icon — works just like a native mobile app!
-                    </p>
-                    <div class="download-hero-btns">
-                        <button type="button" id="install-pwa-btn" class="download-main-btn">
-                            <span class="download-icon">📱</span>
-                            <span>
-                                <strong>Install Mobile App</strong>
-                                <small>Android · iPhone · Chrome · Edge</small>
-                            </span>
-                        </button>
-                        <a id="download-exe-btn" class="download-secondary-btn" href="./FinTrack-Windows.zip" download="FinTrack-Windows.zip">
-                            💻 Windows Console (.zip)
-                        </a>
-                    </div>
-                    <p id="pwa-install-status" class="download-note">
-                        ✔ Home Screen Icon &nbsp;·&nbsp; ✔ Full-Screen App View &nbsp;·&nbsp; ✔ Cloud Synced
+                    <p id="insight-message" class="insight-message">
+                        Your monthly financial insights will appear here.
                     </p>
                 </div>
-                <div class="download-hero-visual">
-                    <div class="terminal-mockup">
-                        <div class="terminal-bar">
-                            <span class="t-dot red"></span>
-                            <span class="t-dot yellow"></span>
-                            <span class="t-dot green"></span>
-                            <span class="t-title">FinTrack.exe</span>
-                        </div>
-                        <div class="terminal-body">
-                            <p><span class="t-green">====================================================</span></p>
-                            <p><span class="t-white">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;FINTRACK</span></p>
-                            <p><span class="t-white">&nbsp;&nbsp;&nbsp;&nbsp;SMART PERSONAL FINANCE MANAGER</span></p>
-                            <p><span class="t-green">====================================================</span></p>
-                            <p>&nbsp;</p>
-                            <p><span class="t-cyan">TRANSACTION MANAGEMENT</span></p>
-                            <p><span class="t-white">&nbsp;1. Add Income</span></p>
-                            <p><span class="t-white">&nbsp;2. Add Expense</span></p>
-                            <p><span class="t-white">&nbsp;3. View All Transactions</span></p>
-                            <p><span class="t-white">&nbsp;4. Search Transactions</span></p>
-                            <p>&nbsp;</p>
-                            <p><span class="t-cyan">FINANCIAL ANALYSIS</span></p>
-                            <p><span class="t-white">&nbsp;7. Dashboard</span></p>
-                            <p><span class="t-white">&nbsp;8. Set Monthly Budget</span></p>
-                            <p>&nbsp;</p>
-                            <p><span class="t-yellow">Enter your choice: </span><span class="t-cursor">█</span></p>
+
+                <!-- MONTHLY SAVINGS GOAL -->
+                <div class="content-card savings-goal-card">
+                    <div class="card-header">
+                        <div>
+                            <h2>Monthly Savings Goal 🎯</h2>
+                            <p>Set a target and track your savings progress</p>
                         </div>
                     </div>
-                </div>
-            </div>
 
-            <!-- Features Grid -->
-            <div class="download-features-title">
-                <h2>What's Inside the Desktop App?</h2>
-                <p>Everything you need to manage your finances — offline, fast, and private.</p>
-            </div>
-
-            <div class="download-features-grid">
-                <div class="download-feature-card">
-                    <div class="feature-icon">💰</div>
-                    <h3>Add Income &amp; Expenses</h3>
-                    <p>Log any transaction with amount, category, description and date in seconds.</p>
-                </div>
-                <div class="download-feature-card">
-                    <div class="feature-icon">📊</div>
-                    <h3>Dashboard Overview</h3>
-                    <p>Instantly view total income, total expenses, current balance and savings rate.</p>
-                </div>
-                <div class="download-feature-card">
-                    <div class="feature-icon">🎯</div>
-                    <h3>Monthly Budget</h3>
-                    <p>Set a monthly spending limit and track how much budget is remaining.</p>
-                </div>
-                <div class="download-feature-card">
-                    <div class="feature-icon">🔍</div>
-                    <h3>Search &amp; Filter</h3>
-                    <p>Find any transaction instantly using category or description keywords.</p>
-                </div>
-                <div class="download-feature-card">
-                    <div class="feature-icon">📋</div>
-                    <h3>Monthly Reports</h3>
-                    <p>Get a complete income vs expense summary for any month and year.</p>
-                </div>
-                <div class="download-feature-card">
-                    <div class="feature-icon">📂</div>
-                    <h3>CSV Export &amp; Backup</h3>
-                    <p>Export all transactions to CSV or create a full backup of your data file.</p>
-                </div>
-            </div>
-
-            <!-- How to run -->
-            <div class="download-howto-card">
-                <h2>📱 How to Install on Mobile</h2>
-                <div class="howto-steps">
-                    <div class="howto-step">
-                        <div class="step-num">1</div>
-                        <div class="step-text">
-                            <strong>Open FinTrack in Mobile Browser</strong>
-                            <p>Visit <code>bhaveshtak.github.io/FinTrack</code> in Chrome (Android) or Safari (iPhone).</p>
+                    <div class="savings-goal-input">
+                        <div class="form-group">
+                            <label for="savings-goal-input">Monthly Savings Target (₹)</label>
+                            <input type="number" id="savings-goal-input" min="1" step="0.01" placeholder="Enter your savings target">
                         </div>
+                        <button class="primary-btn" id="save-savings-goal">Save Goal</button>
                     </div>
-                    <div class="howto-step">
-                        <div class="step-num">2</div>
-                        <div class="step-text">
-                            <strong>Tap "Install Mobile App"</strong>
-                            <p>On Android Chrome, tap the button above or tap <strong>⋮ Menu → Install app</strong>.</p>
+
+                    <div class="savings-goal-details">
+                        <div>
+                            <p>Current Savings</p>
+                            <h2 id="current-savings">₹0.00</h2>
                         </div>
-                    </div>
-                    <div class="howto-step">
-                        <div class="step-num">3</div>
-                        <div class="step-text">
-                            <strong>On iPhone (Safari)</strong>
-                            <p>Tap the <strong>Share (↑)</strong> button at the bottom and select <strong>Add to Home Screen</strong>.</p>
-                        </div>
-                    </div>
-                    <div class="howto-step">
-                        <div class="step-num">4</div>
-                        <div class="step-text">
-                            <strong>Launch from Home Screen</strong>
-                            <p>The <strong>FinTrack</strong> icon appears on your phone — open it like any normal app!</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- System Requirements -->
-            <div class="download-sysreq">
-                <h2>System Requirements</h2>
-                <div class="sysreq-grid">
-                    <div class="sysreq-item">
-                        <span class="sysreq-label">OS</span>
-                        <span class="sysreq-val">Windows 7 / 8 / 10 / 11 (64-bit)</span>
-                    </div>
-                    <div class="sysreq-item">
-                        <span class="sysreq-label">Runtime</span>
-                        <span class="sysreq-val">Standalone .exe (no extra setup required)</span>
-                    </div>
-                    <div class="sysreq-item">
-                        <span class="sysreq-label">Storage</span>
-                        <span class="sysreq-val">Less than 1 MB</span>
-                    </div>
-                    <div class="sysreq-item">
-                        <span class="sysreq-label">Internet</span>
-                        <span class="sysreq-val">Not required (fully offline)</span>
-                    </div>
-                    <div class="sysreq-item">
-                        <span class="sysreq-label">Version</span>
-                        <span class="sysreq-val">v1.0 · November 2026</span>
-                    </div>
-                    <div class="sysreq-item">
-                        <span class="sysreq-label">License</span>
-                        <span class="sysreq-val">Open Source (MIT)</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Bottom CTA -->
-            <div class="download-cta">
-                <h2>Get FinTrack on Your Phone Today!</h2>
-                <p>Install the app on your Home Screen and track your money anywhere, anytime.</p>
-                <button type="button" id="install-pwa-btn-2" class="download-main-btn">
-                    <span class="download-icon">📱</span>
-                    <span>
-                        <strong>Install FinTrack App</strong>
-                        <small>Free · Mobile &amp; Desktop</small>
-                    </span>
-                </button>
-            </div>
-
-        </section>
-
-    </main>
-
-</div>
-
-
-<!-- ADD / EDIT TRANSACTION MODAL -->
-<div class="modal hidden" id="transaction-modal">
-
-    <form class="modal-content" id="transaction-form">
-
-        <div class="modal-header">
-
-            <div>
-                <p class="section-label">FINANCIAL RECORD</p>
-                <h2 id="modal-title">Add Transaction</h2>
-            </div>
-
-            <button
-                type="button"
-                class="close-modal"
-                id="close-modal"
-            >
-                ×
-            </button>
-
-        </div>
-
-
-        <input type="hidden" id="edit-id">
-
-
-        <div class="form-group">
-
-            <label for="type">Transaction Type</label>
-
-            <select id="type" required>
-                <option value="Income">Income</option>
-                <option value="Expense">Expense</option>
-            </select>
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label for="amount">Amount (₹)</label>
-
-            <input
-                type="number"
-                id="amount"
-                min="0.01"
-                max="100000000"
-                step="0.01"
-                required
-            >
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label for="category">Category</label>
-
-            <input
-                type="text"
-                id="category"
-                maxlength="59"
-                placeholder="e.g. Food, Salary, Travel"
-                required
-            >
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label for="description">Description</label>
-
-            <input
-                type="text"
-                id="description"
-                maxlength="59"
-                placeholder="Enter description"
-            >
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label for="date">Date</label>
-
-            <input
-                type="date"
-                id="date"
-                required
-            >
-
-        </div>
-
-
-        <button class="primary-btn" type="submit">
-            Save Transaction
-        </button>
-
-    </form>
-
-</div>
-<!-- PROFILE SETTINGS MODAL -->
-<div class="modal hidden" id="profile-modal">
-
-    <form class="modal-content" id="profile-form">
-
-        <div class="modal-header">
-            <div>
-                <p class="section-label">ACCOUNT SETTINGS</p>
-                <h2>Profile Settings</h2>
-            </div>
-
-            <button type="button" class="close-modal" id="close-profile">
-                ×
-            </button>
-        </div>
-
-        <div class="form-group">
-            <label for="profile-name">Full Name</label>
-            <input
-                type="text"
-                id="profile-name"
-                maxlength="50"
-                placeholder="Enter your name"
-                required
-            >
-        </div>
-
-        <div class="form-group">
-            <label for="profile-email">Email Address</label>
-            <input
-                type="email"
-                id="profile-email"
-                maxlength="100"
-                placeholder="Enter your email"
-                required
-            >
-        </div>
-
-        <button class="primary-btn" type="submit">
-            Save Profile
-        </button>
-
-    </form>
-
-</div>
-
-<!-- NOTIFICATION -->
-<div id="toast" class="toast"></div>
-
-<!-- INSTALL APP GUIDE MODAL -->
-<div class="modal hidden" id="install-guide-modal">
-    <div class="modal-content">
-        <div class="modal-header">
-            <div>
-                <p class="section-label">INSTALL FINTRACK APP</p>
-                <h2>Add to Home Screen / Desktop</h2>
-            </div>
-            <button type="button" class="close-modal" id="close-install-guide">×</button>
-        </div>
-        <div style="display:grid;gap:14px;margin-top:10px;line-height:1.6;">
-            <div>
-                <strong>📱 Android (Chrome):</strong>
-                <p>Tap <b>⋮ (top-right menu)</b> → <b>Install app</b> or <b>Add to Home screen</b>.</p>
-            </div>
-            <div>
-                <strong>🍎 iPhone / iPad (Safari):</strong>
-                <p>Tap <b>Share (↑)</b> at the bottom → <b>Add to Home Screen</b>.</p>
-            </div>
-            <div>
-                <strong>💻 PC (Chrome / Edge):</strong>
-                <p>Click the <b>Install icon (⊕ / 🖥️⬇)</b> on the right side of the address bar, or open <b>Menu (⋮ / ⋯) → Apps → Install FinTrack</b>.</p>
-            </div>
-        </div>
-        <button type="button" class="primary-btn" id="ok-install-guide" style="margin-top:18px;width:100%;">
-            Got it
-        </button>
-    </div>
-</div>
-
-<!-- JAVASCRIPT -->
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-config.js"></script>
-<script src="./script.js"></script>
-</body>
-</html>
+                        <div>
+                            <p>Target Amount</p>
+                            <h2 id="target-savings">₹0.00</h2>
