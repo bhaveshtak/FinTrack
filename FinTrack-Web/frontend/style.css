@@ -686,3 +686,106 @@ th {
         justify-content: center;
         margin-top: -22px;
         box-shadow: 0 8px 2
+/* CHARTS, PILLS & ACTION BUTTONS */
+.income { color: var(--income); font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+.expense { color: var(--expense); font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+
+.type-pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.12);
+    color: var(--income);
+}
+.type-pill.expense-pill {
+    background: rgba(244, 63, 94, 0.12);
+    color: var(--expense);
+}
+
+.action-btn {
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: 4px;
+}
+.action-btn.delete-btn { color: var(--expense); border-color: rgba(244, 63, 94, 0.3); }
+
+/* MONTHLY BAR CHART */
+.chart-legend {
+    display: flex;
+    gap: 16px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 14px;
+}
+.chart-legend i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 5px;
+}
+.legend-income { background: var(--income); }
+.legend-expense { background: var(--expense); }
+
+.monthly-bars {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    align-items: flex-end;
+    height: 170px;
+    padding-top: 10px;
+}
+.monthly-bar-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+}
+.bar-values {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 140px;
+    width: 100%;
+    justify-content: center;
+}
+.monthly-bar {
+    width: 12px;
+    border-radius: 6px 6px 0 0;
+    transition: height 0.3s ease;
+}
+.income-bar { background: var(--income); }
+.expense-bar { background: var(--expense); }
+.month-label { font-size: 0.75rem; color: var(--muted); margin-top: 6px; font-weight: 600; }
+
+/* CATEGORY BARS */
+.dashboard-category-item, .chart-item { margin-bottom: 14px; }
+.dashboard-category-info, .chart-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    margin-bottom: 5px;
+}
+.dashboard-category-track, .chart-track {
+    height: 8px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+}
+.dashboard-category-fill, .chart-bar {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 999px;
+}
+.budget-progress-fill.budget-warning { background: #f59e0b; }
+.budget-progress-fill.budget-danger { background: var(--expense); }
+.empty { text-align: center; color: var(--muted); padding: 18px; }
