@@ -384,16 +384,19 @@ async function api(url, options = {}) {
 function showPage(page) {
     if (!page) return;
 
+    const target = $(page + "-page");
+    if (!target) {
+        notify(`Error: "${page}-page" section index.html me missing hai!`);
+        return;
+    }
+
     document.querySelectorAll(".page").forEach(section => {
         section.classList.add("hidden");
-        section.style.display = "none";
+        section.style.setProperty("display", "none", "important");
     });
 
-    const target = $(page + "-page");
-    if (target) {
-        target.classList.remove("hidden");
-        target.style.display = "block";
-    }
+    target.classList.remove("hidden");
+    target.style.setProperty("display", "block", "important");
 
     document.querySelectorAll(".nav-item, [data-page]").forEach(button => {
         button.classList.toggle("active", button.dataset.page === page);
