@@ -1112,10 +1112,8 @@ if ($("budget-form")) {
 
 /* SAVE SAVINGS GOAL */
 
-if ($("savings-goal-form")) {
-    $("savings-goal-form").addEventListener("submit", event => {
-        event.preventDefault();
-
+if ($("save-savings-goal")) {
+    $("save-savings-goal").addEventListener("click", () => {
         const goal = Number($("savings-goal-input").value);
         if (!Number.isFinite(goal) || goal < 0) {
             notify("Please enter a valid savings goal.");
@@ -1128,14 +1126,156 @@ if ($("savings-goal-form")) {
     });
 }
 
+/* THEME TOGGLE */
+
+if ($("theme-toggle")) {
+    const savedTheme = localStorage.getItem("fintrack-theme");
+    if (savedTheme === "dark") {
+        document.body.classList.add("dark");
+        $("theme-toggle").textContent = "☀️ Light Mode";
+    }
+
+    $("theme-toggle").addEventListener("click", () => {
+        const isDark = document.body.classList.toggle("dark");
+        localStorage.setItem("fintrack-theme", isDark ? "dark" : "light");
+        $("theme-toggle").textContent = isDark ? "☀️ Light Mode" : "🌙 Dark Mode";
+    });
+}
+
+/* EXPORT CSV */
+
+if ($("export-csv")) {
+    $("export-csv").addEventListener("click", () => {
+        if (!transactions.length) {
+            notify("No transactions to export.");
+            return;
+        }
+
+        const headers = ["Date", "Type", "Category", "Description", "Amount"];
+        const rows = transactions.map(t => [
+            t.date,
+            t.type,
+            `"${String(t.category || "").replace(/"/g, '""')}"`,
+            `"${String(t.description || "").replace(/"/g, '""')}"`,
+            t.amount
+        ]);
+
+        const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `FinTrack-${getCurrentMonth()}.csv`;
+        link.click();
+        notify("CSV exported!");
+    });
+}
+
+/* AUTHENTICATION (LOGIN / SIGN UP) */
+
+let isSignUpMode = false;
+
+function updateAuthUI() {
+    if ($("name-field")) $("name-field").classList.toggle("hidden", !isSignUpMode);
+    if ($("auth-submit")) $("auth-submit").textContent = isSignUpMode ? "Sign Up" : "Login";
+    if ($("auth-subtitle")) {
+        $("auth-subtitle").textContent = isSignUpMode
+            ? "Create an account to manage your finances"
+            : "Login to manage your finances";
+    }
+    if ($("auth-switch-text")) {
+        $("auth-switch-text").textContent = isSignUpMode
+            ? "Already have an account?"
+            : "Don't have an account?";
+    }
+    if ($("auth-toggle")) $("auth-toggle").textContent = isSignUpMode ? "Login" : "Sign Up";
+    if ($("auth-message")) $("auth-message").textContent = "";
+}
+
+if ($("auth-toggle")) {
+    $("auth-toggle").addEventListener("click", () => {
+        isSignUpMode = !isSignUpMode;
+        updateAuthUI();
+    });
+}
+
+if ($("auth-form")) {
+    $("auth-form").addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const email = $("auth-email").value.trim();
+        const password = $("auth-password").value;
+        const name = $("auth-name") ? $("auth-name").value.trim() : "";
+        const msg = $("auth-message");
+        const submitBtn = $("auth-submit");
+
+        if (msg) msg.textContent = "";
+        submitBtn.disabled = true;
+
+        try {
+            if (isSignUpMode) {
+                const { data, error } = await window.supabaseClient.auth.signUp({
+                    email,
+                    password,
+                    options: { data: { full_name: name } }
+                });
+
+                if (error) throw error;
+
+                if (data.session) {
+                    await handleLoggedInUser(data.session.user);
+                } else if (msg) {
+                    msg.textContent = "Account created! Please check your email to verify, then login.";
+                }
+            } else {
+                const { data, error } = await window.supabaseClient.auth.signInWithPassword({
+                    email,
+                    password
+                });
+
+                if (error) throw error;
+                await handleLoggedInUser(data.user);
+            }
+        } catch (error) {
+            if (msg) msg.textContent = error.message;
+        } finally {
+            submitBtn.disabled = false;
+        }
+    });
+}
+
+async function handleLoggedInUser(user) {
+    if ($("auth-screen")) $("auth-screen").classList.add("hidden");
+
+    const fullName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Personal Account";
+    const initials = fullName
+        .split(" ")
+        .map(w => w[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2);
+
+    if ($("profile-avatar")) $("profile-avatar").textContent = initials || "FT";
+    if ($("sidebar-profile-name")) $("sidebar-profile-name").textContent = fullName;
+    if ($("sidebar-profile-email")) $("sidebar-profile-email").textContent = user?.email || "";
+
+    await refreshData();
+}
+
+function handleLoggedOutUser() {
+    if ($("auth-screen")) $("auth-screen").classList.remove("hidden");
+    transactions = [];
+    dashboard = {};
+}
+
 /* INITIALIZE APP */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
     const now = new Date();
     if ($("report-month")) $("report-month").value = String(now.getMonth() + 1);
     if ($("report-year")) $("report-year").value = String(now.getFullYear());
 
-    refreshData().catch(error => {
-        console.error(error);
-    });
-});
+    try {
+        const { data } = await window.supabaseClient.auth.getSession();
+        if (data?.session?.user) {
+            await handleLoggedInUser(data.session.user);
+        }
